@@ -39,11 +39,17 @@ class InstagramMediaTunnelError extends Error {
 async function withTemporaryPublicImage(
     image,
     publishWithUrl,
-    { spawnProcess = spawn, binaryPath = cloudflaredPath() } = {}
+    {
+        spawnProcess = spawn,
+        binaryPath = cloudflaredPath(),
+        probePublicImage = fetch,
+        readinessTimeoutMs = 30000
+    } = {}
 ) {
     const imageId = crypto.randomBytes(24).toString('hex');
     const server = http.createServer((req, res) => {
-        if (req.method !== 'GET' || req.url !== `/media/${imageId}.jpg`) {
+        const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+        if (!['GET', 'HEAD'].includes(req.method) || pathname !== `/media/${imageId}.jpg`) {
             res.writeHead(404).end();
             return;
         }
@@ -53,7 +59,7 @@ async function withTemporaryPublicImage(
             'Cache-Control': 'no-store, max-age=0',
             'X-Content-Type-Options': 'nosniff'
         });
-        res.end(image.buffer);
+        res.end(req.method === 'HEAD' ? undefined : image.buffer);
     });
     await new Promise((resolve, reject) => {
         server.once('error', reject);
@@ -110,7 +116,36 @@ async function withTemporaryPublicImage(
                 );
             });
         });
-        return await publishWithUrl(`${tunnelUrl}/media/${imageId}.jpg`);
+        const publicImageUrl = `${tunnelUrl}/media/${imageId}.jpg`;
+        const deadline = Date.now() + readinessTimeoutMs;
+        let lastProbeError;
+        while (Date.now() < deadline) {
+            try {
+                const response = await probePublicImage(publicImageUrl, {
+                    method: 'HEAD',
+                    signal: AbortSignal.timeout(5000),
+                    redirect: 'error'
+                });
+                const contentType = response.headers.get('content-type') || '';
+                const contentLength = Number(response.headers.get('content-length'));
+                if (
+                    response.status === 200 &&
+                    contentType.toLowerCase().startsWith('image/jpeg') &&
+                    contentLength === image.buffer.length
+                ) {
+                    return await publishWithUrl(publicImageUrl);
+                }
+                lastProbeError = new Error(
+                    `HTTP ${response.status}; ${contentType}; ${contentLength} bytes`
+                );
+            } catch (error) {
+                lastProbeError = error;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+        throw new InstagramMediaTunnelError(
+            `Instagram chưa thể lấy ảnh từ tunnel công khai${lastProbeError ? ` (${lastProbeError.message})` : ''}.`
+        );
     } finally {
         if (child && child.exitCode === null) child.kill();
         await new Promise((resolve) => server.close(resolve));
