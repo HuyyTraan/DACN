@@ -56,11 +56,11 @@ Backend kiểm tra quyền ở mỗi thao tác thay đổi; giao diện ẩn nú
 
 \subsection{Cấu trúc báo cáo}
 
-Báo cáo gồm bảy chương. Chương 1 nêu vấn đề và phạm vi; Chương 2 trình bày Intelligent Automation và công nghệ; Chương 3 khảo sát sản phẩm liên quan; Chương 4 xác định yêu cầu; Chương 5 phân tích quy trình và thiết kế; Chương 6 mô tả hiện thực, kiểm thử và giới hạn dự án; Chương 7 tổng kết kết quả và hướng phát triển.
+Báo cáo gồm bảy chương. Chương 1 giới thiệu đề tài, mục tiêu và phạm vi; Chương 2 trình bày cơ sở lý thuyết và công nghệ; Chương 3 khảo sát các sản phẩm liên quan; Chương 4 mô tả hệ thống đề xuất, yêu cầu và use case; Chương 5 phân tích và thiết kế; Chương 6 trình bày hiện thực, kiểm thử và vận hành thử nghiệm; Chương 7 tổng kết kết quả, giới hạn và hướng phát triển.
 \section{CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ}
 \setlength{\parskip}{2pt}
 
-Chương này giải thích các khái niệm cần dùng để đọc phần phân tích và thiết kế: tiếp thị đa kênh, vòng đời nội dung, phê duyệt, đo lường mạng xã hội, AI và Intelligent Automation. Sau đó, chương giới thiệu React/Vite, Node.js/Express, PostgreSQL, Prisma, API nền tảng và các công cụ tự động hóa có liên quan. Phần công nghệ phân biệt thành phần đang dùng trong phần mềm với dịch vụ mới ở mức cấu hình hoặc thiết kế mở rộng. Chương 3 tiếp tục bằng việc đối chiếu các sản phẩm cùng lĩnh vực.
+
 
 \subsection{Cơ sở lý thuyết}
 
@@ -159,15 +159,15 @@ Hệ thống gọi Meta Graph API cho Facebook/Instagram và Threads API cho Thr
 \subsubsection{AI hỗ trợ qua mô hình cục bộ}
 
 Máy chủ gọi mô hình ngôn ngữ trên cùng máy qua Ollama tại địa chỉ \texttt{127.0.0.1}. Trình duyệt chỉ trao đổi với API của ứng dụng. Với AI Analysis, người dùng nhập hoặc tải số liệu Page theo kỳ, backend tính KPI/facts rồi mới tạo payload cho mô hình. Phạm vi dữ liệu và hạn mức được kiểm tra trước khi gọi. Nhận xét là thông tin tham khảo; người quản lý tự đánh giá. Nếu thiếu migration hoặc dịch vụ AI không sẵn sàng, hệ thống phải báo trạng thái thay vì trình bày dữ liệu mẫu như dữ liệu thật.
-\subsection{Kết chương}
-
-Những khái niệm trong chương này là cơ sở để nhóm tách riêng bài nháp, kế hoạch và lượt đăng, đồng thời để con người quyết định thay vì AI. Trước khi đi vào yêu cầu của hệ thống, chương sau xem các sản phẩm hiện có đã làm được gì.
-
 \setlength{\parskip}{4pt}
 
-\section{CÁC SẢN PHẨM TƯƠNG TỰ}
+\subsection{Kết chương}
 
-Chương này khảo sát Meta Business Suite, Buffer, Hootsuite và Sprout Social để nhận diện các chức năng thường gặp trong quản trị nội dung mạng xã hội. Mỗi sản phẩm được xem xét theo khả năng đăng và lập lịch, phê duyệt, phân quyền, thống kê và giới hạn sử dụng; thông tin được dẫn từ tài liệu của nhà cung cấp hoặc nguồn đánh giá đã nêu. Bảng cuối chương đối chiếu các sản phẩm với phạm vi phần mềm trong đề tài, đồng thời ghi rõ các khác biệt về nền tảng và mức tích hợp. Từ kết quả khảo sát, Chương 4 xác định yêu cầu phù hợp với phần mềm đang xây dựng.
+Chương này xây dựng nền tảng khái niệm và công nghệ cho đề tài. Phần lý thuyết làm rõ tiếp thị số đa kênh, vòng đời nội dung, phê duyệt và Intelligent Automation; phần công nghệ giải thích các lựa chọn đang được dùng trong dự án và ranh giới hỗ trợ thực tế. Việc tách khảo sát sản phẩm thành chương riêng giúp người đọc theo dõi lần lượt cơ sở nghiên cứu, bối cảnh giải pháp hiện có và lựa chọn của nhóm.
+
+\section{CÁC SẢN PHẨM LIÊN QUAN ĐẾN ĐỀ TÀI}
+
+Phần này khảo sát Meta Business Suite, Buffer, Hootsuite và Sprout Social để nhận diện các chức năng thường gặp trong quản trị nội dung mạng xã hội. Mỗi sản phẩm được xem xét theo khả năng đăng và lập lịch, phê duyệt, phân quyền, thống kê và giới hạn sử dụng; thông tin được dẫn từ tài liệu của nhà cung cấp hoặc nguồn đánh giá đã nêu. Bảng cuối phần đối chiếu các sản phẩm với phạm vi dự án, đồng thời nêu khác biệt về nền tảng và mức tích hợp. Kết quả khảo sát là căn cứ xác định yêu cầu ở Chương 4.
 
 \subsection{Meta Business Suite}
 
@@ -314,11 +314,13 @@ Từ khảo sát, đề tài chọn vòng đời nội dung mạng xã hội là
 
 \subsection{Kết chương}
 
-So sánh bốn sản phẩm cho thấy phê duyệt, lập lịch và thống kê là những chức năng phổ biến trong quản trị nội dung. Từ đó, đề tài xác định yêu cầu xây dựng quy trình phê duyệt phù hợp với nhóm tiếp thị nhỏ và gửi thông báo đến người duyệt. Chương 4 cụ thể hóa các yêu cầu này.
+So sánh Meta Business Suite, Buffer, Hootsuite và Sprout Social cho thấy các nền tảng có điểm chung về quản lý nội dung và lập lịch, nhưng khác nhau về quy trình phê duyệt, phân quyền, thống kê, phạm vi kênh và điều kiện sử dụng. Kết quả khảo sát giúp nhóm nhận diện chức năng cần ưu tiên cho dự án: quản lý bài theo trạng thái và phiên bản, phân quyền người xử lý, hỗ trợ lập lịch trong giới hạn API, đồng thời lưu lịch sử để truy vết. Các chức năng quảng cáo, quản lý khách hàng và phân tích kinh doanh chuyên sâu không được đưa thành kết quả của dự án khi chưa có adapter tương ứng. Chương 4 chuyển các nhận xét này thành yêu cầu và use case cụ thể.
+
+\clearpage
 
 \section{HỆ THỐNG ĐỀ XUẤT}
 
-Chương này chuyển mục tiêu đề tài thành mô tả hệ thống và các yêu cầu cụ thể. Trước hết, chương xác định vai trò người dùng và cách phần mềm xử lý tài khoản, nội dung, phê duyệt, lập lịch, phân tích số liệu do người dùng nhập và lịch sử. Tiếp đó, các yêu cầu chức năng, phi chức năng và dữ liệu được nhóm theo nhiệm vụ để làm căn cứ thiết kế. Những yêu cầu không có tích hợp thật được đánh dấu là ngoài phạm vi hiện thực. Chương 5 dùng các yêu cầu này để mô hình hóa quy trình và kiến trúc.
+
 
 \subsection{Mô tả hệ thống}
 
@@ -738,374 +740,17 @@ Dữ liệu tiếp thị nội bộ & Khách hàng, hội thoại, từ khóa, �
 
 \subsection{Kết chương}
 
-Chương này xác định bốn vai trò người dùng, các yêu cầu chức năng và yêu cầu phi chức năng cho dự án. Các yêu cầu tập trung vào tài khoản, nội dung, phê duyệt, lịch đăng, phân tích số liệu nhập vào và lưu lịch sử. Bài đăng theo lịch cần được người có quyền duyệt; AI chỉ hỗ trợ người dùng. Chương 5 dùng các yêu cầu này để phân tích quy trình và thiết kế hệ thống.
+
 
 \clearpage
 
-\section{PHÂN TÍCH VÀ THIẾT KẾ}
+Chương này chuyển mục tiêu đề tài và kết quả khảo sát thành mô tả hệ thống đề xuất, nhóm người dùng, yêu cầu chức năng, yêu cầu phi chức năng, yêu cầu dữ liệu và use case. Quy trình nội dung, kiểm soát quyền, phiên bản, duyệt và kết quả đăng được đặt làm trọng tâm. Các phần quảng cáo, CRM, SEO, website và phân tích đa kênh được đánh dấu rõ là chưa tích hợp. Cấu trúc gộp yêu cầu với use case trong cùng chương giúp người đọc thấy mối liên hệ từ nhu cầu đến kịch bản thao tác trước khi xem phần phân tích và thiết kế ở Chương 5.
 
-Chương này phân tích luồng nghiệp vụ và trình bày thiết kế cho quy trình quản trị nội dung. Phần đầu mô hình hóa các luồng chính bằng BPMN và mô tả use case theo vai trò, điều kiện, luồng xử lý và ngoại lệ. Phần sau giải thích lựa chọn công nghệ, kiến trúc, dữ liệu, adapter nền tảng và giao diện. Các sơ đồ về Google Analytics, email tự động và một số tác vụ RPA được nhận diện là thiết kế mở rộng; Chương 6 sẽ đối chiếu riêng với chức năng đã hiện thực và kiểm thử.
+\subsection{Đặc tả chi tiết các use case}
 
-\subsection{Phân tích}
 
-\subsubsection{Mô hình hóa quy trình nghiệp vụ}
 
-Các quy trình được mô hình hóa bằng BPMN để phân tích vai trò và điểm bàn giao. Trong các hình, luồng kết nối và quản lý bài Facebook, phê duyệt nội dung và đăng bài phản ánh phạm vi chính của phần mềm. Luồng Google Analytics, email n8n và RPA là thiết kế mở rộng; các luồng này chưa được bật mặc định hoặc chưa có tích hợp thật. Chương 6 nêu rõ phần nào đã được kiểm tra.
-
-Trong các hình, mỗi làn ngang là một người hoặc một hệ thống tham gia. Hình chữ nhật là một việc cần làm, hình thoi là chỗ phải chọn một hướng đi. Vòng tròn viền mảnh là điểm bắt đầu, vòng tròn viền đậm là điểm kết thúc. Biểu tượng tờ giấy là dữ liệu được tạo ra và hình trụ là nơi lưu dữ liệu, ở đây là PostgreSQL.
-
-
-
-\paragraph{Kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
-
-Muốn quản lý bài trên Page, trước hết dự án phải được chủ Page cho phép. Hình \ref{fig:bpmn1} gồm hai phần: kết nối Page với hệ thống, sau đó xem, sửa hoặc xóa bài trên Page đó.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_1_ket_noi_page.png}
-
-\caption{Quy trình kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
-
-\label{fig:bpmn1}
-
-\end{figure}
-
-Các bước:
-\begin{enumerate}
-
-\item Người quản lý chọn mạng xã hội cần kết nối. Hệ thống mở trang đăng nhập của mạng xã hội đó.
-
-\item Người quản lý đăng nhập, chọn Page và quyết định có cấp quyền hay không. Nếu không đồng ý, quy trình dừng lại.
-
-\item Nếu đồng ý, mạng xã hội cấp một token. Token giống như chìa khóa, cho phép hệ thống truy cập Page trong phạm vi đã được cấp quyền.
-
-\item Hệ thống lưu token và thông tin Page. Nếu không nhận được token, hệ thống báo kết nối thất bại.
-
-\item Hệ thống gọi API để lấy danh sách bài, lưu lại và hiện lên màn hình.
-
-\item Nếu cần sửa hoặc xóa, người quản lý chọn bài và xác nhận. Hệ thống gửi yêu cầu này lên mạng xã hội.
-
-\item Nếu thành công, hệ thống cập nhật dữ liệu và ghi lịch sử. Nếu bị lỗi, hệ thống báo lỗi, gợi ý cách xử lý và bài được giữ nguyên.
-\end{enumerate}
-
-Cách đăng nhập ở bước 1 đến bước 3 gọi là OAuth. Người dùng nhập mật khẩu trên trang của mạng xã hội, vì vậy hệ thống không nhận và không lưu mật khẩu đó.
-
-Khi sửa hoặc xóa bài, hệ thống chờ mạng xã hội báo thành công rồi mới cập nhật dữ liệu của mình. Nếu làm ngược lại, có thể xảy ra trường hợp hệ thống ghi là đã xóa nhưng bài vẫn còn trên Page.
-
-
-
-\paragraph{Tạo chiến dịch với gợi ý của AI}
-
-Hình \ref{fig:bpmn2} mô tả cách người soạn tạo chiến dịch mới. Khi chưa có ý tưởng, họ có thể nhờ AI gợi ý.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_2_chien_dich.png}
-
-\caption{Quy trình tạo chiến dịch với gợi ý của AI}
-
-\label{fig:bpmn2}
-
-\end{figure}
-
-
-
-Các bước:
-\begin{enumerate}
-
-\item Người soạn nhập thông tin ban đầu của chiến dịch như mục tiêu, thời gian và ngân sách.
-
-\item Người soạn chọn có nhờ AI gợi ý hay không. Nếu không, họ tự viết tiếp.
-
-\item Nếu có, AI đọc thông tin đã nhập và viết ra các gợi ý. Người soạn chọn phương án phù hợp.
-
-\item Người soạn hoàn thiện nội dung và bấm Lưu.
-
-\item Hệ thống kiểm tra các ô bắt buộc đã nhập chưa và ngày kết thúc có trước ngày bắt đầu không.
-
-\item Nếu còn thiếu hoặc sai, người soạn sửa lại. Nếu đã đủ, hệ thống lưu chiến dịch vào PostgreSQL.
-\end{enumerate}
-
-AI chỉ đưa ra gợi ý, không tự lưu chiến dịch. Người soạn luôn là người đọc lại, sửa và quyết định nội dung cuối cùng. Việc dùng AI cũng không bắt buộc, nên khi AI không hoạt động, người soạn vẫn tạo được chiến dịch.
-
-Bước kiểm tra trước khi lưu chỉ phát hiện lỗi nhập liệu như bỏ trống hoặc sai ngày. Chiến dịch có hay và phù hợp hay không vẫn do con người đánh giá.
-
-
-
-\paragraph{Soạn bài với AI và gửi duyệt}
-
-Hình \ref{fig:bpmn3} mô tả quá trình soạn một bài viết, từ lúc có ý tưởng đến khi bài được lưu nháp hoặc gửi cho người duyệt.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_3_soan_bai.png}
-
-\caption{Quy trình soạn bài với AI và gửi duyệt}
-
-\label{fig:bpmn3}
-
-\end{figure}
-
-Các bước:
-\begin{enumerate}
-
-\item Người soạn chọn Page muốn đăng và nhập ý tưởng.
-
-\item Người soạn chọn tự viết hoặc nhờ AI gợi ý. Nếu nhờ AI, AI viết các phương án để người soạn chọn.
-
-\item Người soạn hoàn thiện bài và chọn giờ đăng.
-
-\item Nếu chưa muốn gửi duyệt, hệ thống lưu bài thành bản nháp để lần sau viết tiếp.
-
-\item Nếu gửi duyệt, hệ thống kiểm tra giờ đăng và kết nối với Page.
-
-\item Nếu giờ đăng đã qua hoặc Page mất kết nối, người soạn phải sửa lại. Nếu cả hai đều ổn, bài được lưu ở trạng thái chờ duyệt.
-\end{enumerate}
-
-Hệ thống kiểm tra giờ đăng và kết nối ngay lúc gửi duyệt để phát hiện lỗi sớm. Nếu không, người duyệt có thể mất công đọc một bài mà cuối cùng không đăng được.
-
-Bài gửi duyệt xong vẫn chưa có lịch đăng. Lịch chỉ được tạo khi người duyệt đồng ý, nhờ vậy bài chưa duyệt không thể tự động được đăng.
-
-
-
-\paragraph{Thiết kế mở rộng: tự động gửi email báo có bài chờ duyệt}
-
-Luồng dưới đây mô tả phương án dự kiến với n8n, SMTP và RPA. Workflow email hiện chưa được kích hoạt, nên sơ đồ không phải bằng chứng gửi email thật.
-
-
-Hình \ref{fig:bpmn4} mô tả cách hệ thống tự gửi email khi có bài chờ duyệt. Trong đó, n8n là công cụ sắp xếp và chạy các bước tự động, còn RPA là chương trình thao tác trên web thay cho người.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_4_email_bao_duyet.png}
-
-\caption{Quy trình tự động gửi email báo có bài chờ duyệt}
-
-\label{fig:bpmn4}
-
-\end{figure}
-
-
-
-Các bước:
-\begin{enumerate}
-
-\item Khi có bài mới chờ duyệt, hệ thống tạo một thông báo cần gửi. Đến lượt quét, n8n thấy thông báo này và giao cho RPA đọc bài.
-
-\item RPA mở web như một người dùng bình thường và đọc nội dung bài. Nội dung này được lưu lại.
-
-\item n8n kiểm tra lại bài và người nhận, sau đó gửi email cho người duyệt.
-
-\item Nếu gửi được, người duyệt nhận email và mở đường dẫn để sang quy trình duyệt ở Hình \ref{fig:bpmn5}.
-
-\item Nếu gửi bị lỗi, hệ thống ghi lại lỗi và chờ người kiểm tra.
-\end{enumerate}
-
-Quy trình này bắt đầu bằng một sự kiện là có bài mới, không phải do người dùng bấm nút. Nhờ vậy, người duyệt được báo mà người soạn không cần nhắn riêng.
-
-Khi gửi lỗi, hệ thống không tự gửi lại. Lý do là có trường hợp email đã đi nhưng hệ thống không nhận được phản hồi, nếu gửi lại thì người duyệt sẽ nhận nhiều email giống nhau. RPA cũng chỉ được đọc bài, không được duyệt hay đăng bài.
-
-
-
-\paragraph{Duyệt, từ chối và gửi lại bài}
-
-Bài đăng theo lịch phải được duyệt trước. Riêng chức năng đăng ngay chỉ dành cho Admin và Manager. Họ có quyền duyệt nên chỉ cần xác nhận rồi đăng. Hình \ref{fig:bpmn5} mô tả cách người duyệt xử lý một bài và cách người soạn sửa bài khi bị từ chối.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_5_duyet_bai.png}
-
-\caption{Quy trình duyệt, từ chối và gửi lại bài}
-
-\label{fig:bpmn5}
-
-\end{figure}
-
-
-
-Các bước:
-\begin{enumerate}
-
-\item Người duyệt đọc bài rồi chọn duyệt hoặc từ chối. Nếu từ chối thì phải ghi lý do.
-
-\item Hệ thống đọc lại trạng thái bài trong database để xem bài còn chờ duyệt không.
-
-\item Nếu bài đã được người khác xử lý hoặc đã quá giờ đăng, quy trình dừng lại và quyết định không được lưu.
-
-\item Nếu bài còn chờ và được duyệt, hệ thống tạo lịch đăng. Bài chuyển sang quy trình ở Hình \ref{fig:bpmn6}.
-
-\item Nếu bài bị từ chối, hệ thống lưu lý do. Người soạn đọc lý do và sửa bài.
-
-\item Hệ thống lưu bản mới ở trạng thái chờ duyệt và bài được duyệt lại từ đầu.
-\end{enumerate}
-
-Bước 2 cần thiết vì từ lúc mở bài đến lúc bấm nút, bài có thể đã thay đổi. Ví dụ, lúc 9 giờ người duyệt thứ nhất mở bài ra đọc. Đến 9 giờ 3 phút, người duyệt thứ hai từ chối bài đó. Nếu hệ thống không kiểm tra lại, người thứ nhất vẫn có thể duyệt và bài vừa bị từ chối sẽ được lên lịch đăng.
-
-Bài đã sửa phải được duyệt lại từ đầu vì nội dung đã khác với bản người duyệt từng đọc.
-
-
-
-\paragraph{Tự động đăng bài và xử lý kết quả}
-
-Sau khi bài được duyệt, hệ thống tự đăng mà không cần người quản lý ngồi chờ đến giờ. Việc này do Publishing Worker thực hiện. Đây là chương trình chạy nền, tách riêng khỏi trang web. Hình \ref{fig:bpmn6} mô tả các bước.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_6_tu_dong_dang_bai.png}
-
-\caption{Quy trình tự động đăng bài và xử lý kết quả}
-
-\label{fig:bpmn6}
-
-\end{figure}
-
-Quy trình bắt đầu trong hai trường hợp:
-\begin{itemize}
-
-\item Đến giờ đã hẹn của bài.
-
-\item Có bài bổ sung vừa được duyệt từ quy trình ở Hình \ref{fig:bpmn7}.
-\end{itemize}
-
-Các bước:
-\begin{enumerate}
-
-\item Publishing Worker tìm bài cần đăng. Nếu không có bài, quy trình kết thúc.
-
-\item Nếu có bài, hệ thống đổi trạng thái bài sang ``Đang đăng'' và lưu vào PostgreSQL. Hệ thống cũng xem bài có trễ quá hai phút so với giờ hẹn không.
-
-\item Nếu trễ quá hai phút, lượt đăng bị hủy. Nếu còn kịp, Publishing Worker gửi bài lên mạng xã hội hoặc trang web.
-
-\item Nơi nhận bài đăng bài và trả kết quả về.
-
-\item Nếu thành công, hệ thống lưu mã bài. Nếu bị lỗi, hệ thống ghi lý do.
-
-\item Hệ thống cập nhật trạng thái bài và lưu lịch sử.
-\end{enumerate}
-
-Trạng thái ``Đang đăng'' giúp tránh đăng trùng. Khi có hai worker cùng chạy, worker đến sau thấy bài đang được xử lý và bỏ qua. Nếu không lưu trạng thái này, cả hai có thể cùng đăng một bài và bài sẽ hiện hai lần trên Page.
-
-Bài trễ quá hai phút bị hủy thay vì đăng muộn, vì nội dung có thể không còn phù hợp với thời điểm đó, ví dụ bài thông báo giờ bắt đầu khuyến mãi.
-
-Hình chỉ vẽ hai kết quả chính là thành công và lỗi. Trong thực tế còn trường hợp mất mạng giữa chừng và không rõ bài đã lên chưa. Khi đó hệ thống không tự đăng lại mà chờ người quản lý kiểm tra, để tránh đăng trùng.
-
-
-
-\paragraph{Thiết kế mở rộng: theo dõi chỉ tiêu và đề xuất bài bổ sung}
-
-Luồng dưới đây là phương án thiết kế với Google Analytics. Phần mềm hiện chưa kết nối Google Analytics hoặc tự tạo bài bổ sung theo chỉ tiêu.
-
-
-Hình \ref{fig:bpmn7} mô tả cách hệ thống theo dõi số liệu và chuẩn bị thêm bài khi chưa đạt chỉ tiêu. Chỉ tiêu là con số do người quản lý đặt trước, ví dụ 1.000 lượt truy cập mỗi ngày.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_7_so_lieu_ai_viet_bai.png}
-
-\caption{Quy trình theo dõi số liệu, AI nhận xét và viết bài bổ sung}
-
-\label{fig:bpmn7}
-
-\end{figure}
-
-Số liệu đến từ hai nguồn:
-\begin{itemize}
-
-\item Traffic, tức số lượt truy cập website, được lấy từ Google Analytics mỗi khi đến lượt kiểm tra.
-
-\item Số liệu của Page do người quản lý nhập vào hệ thống.
-\end{itemize}
-
-Các bước:
-\begin{enumerate}
-
-\item Hệ thống nhận số liệu từ một trong hai nguồn trên, lưu lại và tính ra chỉ số.
-
-\item AI đọc các chỉ số đã tính và viết nhận xét. Hệ thống lưu nhận xét này.
-
-\item Hệ thống so chỉ số với chỉ tiêu.
-
-\item Nếu đã đạt, quy trình dừng lại và chỉ lưu báo cáo.
-
-\item Nếu chưa đạt, AI chọn chủ đề và viết một bài bổ sung. Hệ thống lưu bài ở trạng thái chờ duyệt.
-
-\item Người quản lý đọc nhận xét và bài AI viết, sau đó duyệt hoặc từ chối.
-
-\item Nếu được duyệt, bài vào hàng chờ đăng và chuyển sang quy trình ở Hình \ref{fig:bpmn6}. Nếu bị từ chối, bài không được đăng.
-\end{enumerate}
-
-Việc có cần thêm bài hay không được quyết định bằng phép so sánh, không dựa vào nhận xét của AI. Ví dụ chỉ tiêu là 1.000 lượt truy cập mà hiện chỉ có 700 thì chưa đạt. Cách này cho kết quả rõ ràng và dễ kiểm tra lại.
-
-Quy trình chia việc như sau:
-\begin{itemize}
-
-\item Dự án tính chỉ số và so sánh con số.
-
-\item AI viết nhận xét và viết bài.
-
-\item Người quản lý đánh giá nội dung có dùng được không.
- AI có thể viết sai hoặc viết không phù hợp, vì vậy bài do AI viết không được đăng thẳng mà phải qua người quản lý. Nhận xét của AI chỉ để tham khảo khi đọc số liệu.\end{itemize}
-
-
-
-\paragraph{Thiết kế mở rộng: RPA chụp ảnh và xuất tệp CSV}
-
-Sơ đồ giữ cả phương án chụp màn hình và xuất tệp. Phiên bản hiện tại hỗ trợ xuất CSV và đọc bài chờ duyệt. Nhánh chụp màn hình là phương án mở rộng.
-
-
-Người quản lý thường cần ảnh màn hình hoặc tệp số liệu để đưa vào báo cáo. Hình \ref{fig:bpmn8} mô tả cách RPA làm thay việc này.
-
-\begin{figure}[H]
-
-\centering
-
-\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_8_rpa_anh_csv.png}
-
-\caption{Quy trình RPA chụp ảnh và xuất tệp CSV}
-
-\label{fig:bpmn8}
-
-\end{figure}
-
-
-
-Các bước:
-\begin{enumerate}
-
-\item Người quản lý chọn chụp ảnh hoặc xuất tệp CSV.
-
-\item Dự án giao việc cho RPA.
-
-\item RPA tự mở web rồi chụp ảnh màn hình hoặc tải tệp CSV.
-
-\item Hệ thống kiểm tra đã có tệp chưa.
-
-\item Nếu có, hệ thống lưu tệp để người quản lý xem và tải về.
-
-\item Nếu chưa có, người quản lý xem lý do lỗi.
-\end{enumerate}
-
-RPA làm việc trên giao diện giống như người dùng, nên có thể lỗi khi mạng chậm hoặc nút bấm bị đổi chỗ. Vì vậy hệ thống không xem việc chạy xong là thành công, mà phải kiểm tra có tệp thật hay không.
-
-RPA trong quy trình này chỉ đọc và lấy dữ liệu, không sửa số liệu của hệ thống. Nếu chạy lỗi, dữ liệu gốc vẫn được giữ nguyên.
-
-
-
-\subsubsection{Mô hình hóa tương tác}
+\subsection{Sơ đồ use case và ma trận phân quyền}
 
 Phần này mô tả cách người dùng và các hệ thống bên ngoài làm việc với hệ thống bằng sơ đồ use case và bảng đặc tả. Hệ thống có bốn vai trò. Các hình dùng những tên tác nhân sau:
 
@@ -1812,6 +1457,369 @@ Luồng tương tác ngoại lệ & Tại bước 3: Chưa có công cụ thu th
 \caption{Đặc tả UC23 Quản lý thông tin đối thủ}
 \usebox{\reporttablebox}
 \end{table}
+
+\section{PHÂN TÍCH VÀ THIẾT KẾ}
+
+
+
+\subsection{Phân tích}
+
+\subsubsection{Mô hình hóa quy trình nghiệp vụ}
+
+Các quy trình được mô hình hóa bằng BPMN để phân tích vai trò và điểm bàn giao. Trong các hình, luồng kết nối và quản lý bài Facebook, phê duyệt nội dung và đăng bài phản ánh phạm vi chính của phần mềm. Luồng Google Analytics, email n8n và RPA là thiết kế mở rộng; các luồng này chưa được bật mặc định hoặc chưa có tích hợp thật. Chương 6 nêu rõ phần nào đã được kiểm tra.
+
+Trong các hình, mỗi làn ngang là một người hoặc một hệ thống tham gia. Hình chữ nhật là một việc cần làm, hình thoi là chỗ phải chọn một hướng đi. Vòng tròn viền mảnh là điểm bắt đầu, vòng tròn viền đậm là điểm kết thúc. Biểu tượng tờ giấy là dữ liệu được tạo ra và hình trụ là nơi lưu dữ liệu, ở đây là PostgreSQL.
+
+
+
+\paragraph{Kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
+
+Muốn quản lý bài trên Page, trước hết dự án phải được chủ Page cho phép. Hình \ref{fig:bpmn1} gồm hai phần: kết nối Page với hệ thống, sau đó xem, sửa hoặc xóa bài trên Page đó.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_1_ket_noi_page.png}
+
+\caption{Quy trình kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
+
+\label{fig:bpmn1}
+
+\end{figure}
+
+Các bước:
+\begin{enumerate}
+
+\item Người quản lý chọn mạng xã hội cần kết nối. Hệ thống mở trang đăng nhập của mạng xã hội đó.
+
+\item Người quản lý đăng nhập, chọn Page và quyết định có cấp quyền hay không. Nếu không đồng ý, quy trình dừng lại.
+
+\item Nếu đồng ý, mạng xã hội cấp một token. Token giống như chìa khóa, cho phép hệ thống truy cập Page trong phạm vi đã được cấp quyền.
+
+\item Hệ thống lưu token và thông tin Page. Nếu không nhận được token, hệ thống báo kết nối thất bại.
+
+\item Hệ thống gọi API để lấy danh sách bài, lưu lại và hiện lên màn hình.
+
+\item Nếu cần sửa hoặc xóa, người quản lý chọn bài và xác nhận. Hệ thống gửi yêu cầu này lên mạng xã hội.
+
+\item Nếu thành công, hệ thống cập nhật dữ liệu và ghi lịch sử. Nếu bị lỗi, hệ thống báo lỗi, gợi ý cách xử lý và bài được giữ nguyên.
+\end{enumerate}
+
+Cách đăng nhập ở bước 1 đến bước 3 gọi là OAuth. Người dùng nhập mật khẩu trên trang của mạng xã hội, vì vậy hệ thống không nhận và không lưu mật khẩu đó.
+
+Khi sửa hoặc xóa bài, hệ thống chờ mạng xã hội báo thành công rồi mới cập nhật dữ liệu của mình. Nếu làm ngược lại, có thể xảy ra trường hợp hệ thống ghi là đã xóa nhưng bài vẫn còn trên Page.
+
+
+
+\paragraph{Tạo chiến dịch với gợi ý của AI}
+
+Hình \ref{fig:bpmn2} mô tả cách người soạn tạo chiến dịch mới. Khi chưa có ý tưởng, họ có thể nhờ AI gợi ý.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_2_chien_dich.png}
+
+\caption{Quy trình tạo chiến dịch với gợi ý của AI}
+
+\label{fig:bpmn2}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người soạn nhập thông tin ban đầu của chiến dịch như mục tiêu, thời gian và ngân sách.
+
+\item Người soạn chọn có nhờ AI gợi ý hay không. Nếu không, họ tự viết tiếp.
+
+\item Nếu có, AI đọc thông tin đã nhập và viết ra các gợi ý. Người soạn chọn phương án phù hợp.
+
+\item Người soạn hoàn thiện nội dung và bấm Lưu.
+
+\item Hệ thống kiểm tra các ô bắt buộc đã nhập chưa và ngày kết thúc có trước ngày bắt đầu không.
+
+\item Nếu còn thiếu hoặc sai, người soạn sửa lại. Nếu đã đủ, hệ thống lưu chiến dịch vào PostgreSQL.
+\end{enumerate}
+
+AI chỉ đưa ra gợi ý, không tự lưu chiến dịch. Người soạn luôn là người đọc lại, sửa và quyết định nội dung cuối cùng. Việc dùng AI cũng không bắt buộc, nên khi AI không hoạt động, người soạn vẫn tạo được chiến dịch.
+
+Bước kiểm tra trước khi lưu chỉ phát hiện lỗi nhập liệu như bỏ trống hoặc sai ngày. Chiến dịch có hay và phù hợp hay không vẫn do con người đánh giá.
+
+
+
+\paragraph{Soạn bài với AI và gửi duyệt}
+
+Hình \ref{fig:bpmn3} mô tả quá trình soạn một bài viết, từ lúc có ý tưởng đến khi bài được lưu nháp hoặc gửi cho người duyệt.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_3_soan_bai.png}
+
+\caption{Quy trình soạn bài với AI và gửi duyệt}
+
+\label{fig:bpmn3}
+
+\end{figure}
+
+Các bước:
+\begin{enumerate}
+
+\item Người soạn chọn Page muốn đăng và nhập ý tưởng.
+
+\item Người soạn chọn tự viết hoặc nhờ AI gợi ý. Nếu nhờ AI, AI viết các phương án để người soạn chọn.
+
+\item Người soạn hoàn thiện bài và chọn giờ đăng.
+
+\item Nếu chưa muốn gửi duyệt, hệ thống lưu bài thành bản nháp để lần sau viết tiếp.
+
+\item Nếu gửi duyệt, hệ thống kiểm tra giờ đăng và kết nối với Page.
+
+\item Nếu giờ đăng đã qua hoặc Page mất kết nối, người soạn phải sửa lại. Nếu cả hai đều ổn, bài được lưu ở trạng thái chờ duyệt.
+\end{enumerate}
+
+Hệ thống kiểm tra giờ đăng và kết nối ngay lúc gửi duyệt để phát hiện lỗi sớm. Nếu không, người duyệt có thể mất công đọc một bài mà cuối cùng không đăng được.
+
+Bài gửi duyệt xong vẫn chưa có lịch đăng. Lịch chỉ được tạo khi người duyệt đồng ý, nhờ vậy bài chưa duyệt không thể tự động được đăng.
+
+
+
+\paragraph{Thiết kế mở rộng: tự động gửi email báo có bài chờ duyệt}
+
+Luồng dưới đây mô tả phương án dự kiến với n8n, SMTP và RPA. Workflow email hiện chưa được kích hoạt, nên sơ đồ không phải bằng chứng gửi email thật.
+
+
+Hình \ref{fig:bpmn4} mô tả cách hệ thống tự gửi email khi có bài chờ duyệt. Trong đó, n8n là công cụ sắp xếp và chạy các bước tự động, còn RPA là chương trình thao tác trên web thay cho người.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_4_email_bao_duyet.png}
+
+\caption{Quy trình tự động gửi email báo có bài chờ duyệt}
+
+\label{fig:bpmn4}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Khi có bài mới chờ duyệt, hệ thống tạo một thông báo cần gửi. Đến lượt quét, n8n thấy thông báo này và giao cho RPA đọc bài.
+
+\item RPA mở web như một người dùng bình thường và đọc nội dung bài. Nội dung này được lưu lại.
+
+\item n8n kiểm tra lại bài và người nhận, sau đó gửi email cho người duyệt.
+
+\item Nếu gửi được, người duyệt nhận email và mở đường dẫn để sang quy trình duyệt ở Hình \ref{fig:bpmn5}.
+
+\item Nếu gửi bị lỗi, hệ thống ghi lại lỗi và chờ người kiểm tra.
+\end{enumerate}
+
+Quy trình này bắt đầu bằng một sự kiện là có bài mới, không phải do người dùng bấm nút. Nhờ vậy, người duyệt được báo mà người soạn không cần nhắn riêng.
+
+Khi gửi lỗi, hệ thống không tự gửi lại. Lý do là có trường hợp email đã đi nhưng hệ thống không nhận được phản hồi, nếu gửi lại thì người duyệt sẽ nhận nhiều email giống nhau. RPA cũng chỉ được đọc bài, không được duyệt hay đăng bài.
+
+
+
+\paragraph{Duyệt, từ chối và gửi lại bài}
+
+Bài đăng theo lịch phải được duyệt trước. Riêng chức năng đăng ngay chỉ dành cho Admin và Manager. Họ có quyền duyệt nên chỉ cần xác nhận rồi đăng. Hình \ref{fig:bpmn5} mô tả cách người duyệt xử lý một bài và cách người soạn sửa bài khi bị từ chối.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_5_duyet_bai.png}
+
+\caption{Quy trình duyệt, từ chối và gửi lại bài}
+
+\label{fig:bpmn5}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người duyệt đọc bài rồi chọn duyệt hoặc từ chối. Nếu từ chối thì phải ghi lý do.
+
+\item Hệ thống đọc lại trạng thái bài trong database để xem bài còn chờ duyệt không.
+
+\item Nếu bài đã được người khác xử lý hoặc đã quá giờ đăng, quy trình dừng lại và quyết định không được lưu.
+
+\item Nếu bài còn chờ và được duyệt, hệ thống tạo lịch đăng. Bài chuyển sang quy trình ở Hình \ref{fig:bpmn6}.
+
+\item Nếu bài bị từ chối, hệ thống lưu lý do. Người soạn đọc lý do và sửa bài.
+
+\item Hệ thống lưu bản mới ở trạng thái chờ duyệt và bài được duyệt lại từ đầu.
+\end{enumerate}
+
+Bước 2 cần thiết vì từ lúc mở bài đến lúc bấm nút, bài có thể đã thay đổi. Ví dụ, lúc 9 giờ người duyệt thứ nhất mở bài ra đọc. Đến 9 giờ 3 phút, người duyệt thứ hai từ chối bài đó. Nếu hệ thống không kiểm tra lại, người thứ nhất vẫn có thể duyệt và bài vừa bị từ chối sẽ được lên lịch đăng.
+
+Bài đã sửa phải được duyệt lại từ đầu vì nội dung đã khác với bản người duyệt từng đọc.
+
+
+
+\paragraph{Tự động đăng bài và xử lý kết quả}
+
+Sau khi bài được duyệt, hệ thống tự đăng mà không cần người quản lý ngồi chờ đến giờ. Việc này do Publishing Worker thực hiện. Đây là chương trình chạy nền, tách riêng khỏi trang web. Hình \ref{fig:bpmn6} mô tả các bước.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_6_tu_dong_dang_bai.png}
+
+\caption{Quy trình tự động đăng bài và xử lý kết quả}
+
+\label{fig:bpmn6}
+
+\end{figure}
+
+Quy trình bắt đầu trong hai trường hợp:
+\begin{itemize}
+
+\item Đến giờ đã hẹn của bài.
+
+\item Có bài bổ sung vừa được duyệt từ quy trình ở Hình \ref{fig:bpmn7}.
+\end{itemize}
+
+Các bước:
+\begin{enumerate}
+
+\item Publishing Worker tìm bài cần đăng. Nếu không có bài, quy trình kết thúc.
+
+\item Nếu có bài, hệ thống đổi trạng thái bài sang ``Đang đăng'' và lưu vào PostgreSQL. Hệ thống cũng xem bài có trễ quá hai phút so với giờ hẹn không.
+
+\item Nếu trễ quá hai phút, lượt đăng bị hủy. Nếu còn kịp, Publishing Worker gửi bài lên mạng xã hội hoặc trang web.
+
+\item Nơi nhận bài đăng bài và trả kết quả về.
+
+\item Nếu thành công, hệ thống lưu mã bài. Nếu bị lỗi, hệ thống ghi lý do.
+
+\item Hệ thống cập nhật trạng thái bài và lưu lịch sử.
+\end{enumerate}
+
+Trạng thái ``Đang đăng'' giúp tránh đăng trùng. Khi có hai worker cùng chạy, worker đến sau thấy bài đang được xử lý và bỏ qua. Nếu không lưu trạng thái này, cả hai có thể cùng đăng một bài và bài sẽ hiện hai lần trên Page.
+
+Bài trễ quá hai phút bị hủy thay vì đăng muộn, vì nội dung có thể không còn phù hợp với thời điểm đó, ví dụ bài thông báo giờ bắt đầu khuyến mãi.
+
+Hình chỉ vẽ hai kết quả chính là thành công và lỗi. Trong thực tế còn trường hợp mất mạng giữa chừng và không rõ bài đã lên chưa. Khi đó hệ thống không tự đăng lại mà chờ người quản lý kiểm tra, để tránh đăng trùng.
+
+
+
+\paragraph{Thiết kế mở rộng: theo dõi chỉ tiêu và đề xuất bài bổ sung}
+
+Luồng dưới đây là phương án thiết kế với Google Analytics. Phần mềm hiện chưa kết nối Google Analytics hoặc tự tạo bài bổ sung theo chỉ tiêu.
+
+
+Hình \ref{fig:bpmn7} mô tả cách hệ thống theo dõi số liệu và chuẩn bị thêm bài khi chưa đạt chỉ tiêu. Chỉ tiêu là con số do người quản lý đặt trước, ví dụ 1.000 lượt truy cập mỗi ngày.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_7_so_lieu_ai_viet_bai.png}
+
+\caption{Quy trình theo dõi số liệu, AI nhận xét và viết bài bổ sung}
+
+\label{fig:bpmn7}
+
+\end{figure}
+
+Số liệu đến từ hai nguồn:
+\begin{itemize}
+
+\item Traffic, tức số lượt truy cập website, được lấy từ Google Analytics mỗi khi đến lượt kiểm tra.
+
+\item Số liệu của Page do người quản lý nhập vào hệ thống.
+\end{itemize}
+
+Các bước:
+\begin{enumerate}
+
+\item Hệ thống nhận số liệu từ một trong hai nguồn trên, lưu lại và tính ra chỉ số.
+
+\item AI đọc các chỉ số đã tính và viết nhận xét. Hệ thống lưu nhận xét này.
+
+\item Hệ thống so chỉ số với chỉ tiêu.
+
+\item Nếu đã đạt, quy trình dừng lại và chỉ lưu báo cáo.
+
+\item Nếu chưa đạt, AI chọn chủ đề và viết một bài bổ sung. Hệ thống lưu bài ở trạng thái chờ duyệt.
+
+\item Người quản lý đọc nhận xét và bài AI viết, sau đó duyệt hoặc từ chối.
+
+\item Nếu được duyệt, bài vào hàng chờ đăng và chuyển sang quy trình ở Hình \ref{fig:bpmn6}. Nếu bị từ chối, bài không được đăng.
+\end{enumerate}
+
+Việc có cần thêm bài hay không được quyết định bằng phép so sánh, không dựa vào nhận xét của AI. Ví dụ chỉ tiêu là 1.000 lượt truy cập mà hiện chỉ có 700 thì chưa đạt. Cách này cho kết quả rõ ràng và dễ kiểm tra lại.
+
+Quy trình chia việc như sau:
+\begin{itemize}
+
+\item Dự án tính chỉ số và so sánh con số.
+
+\item AI viết nhận xét và viết bài.
+
+\item Người quản lý đánh giá nội dung có dùng được không.
+ AI có thể viết sai hoặc viết không phù hợp, vì vậy bài do AI viết không được đăng thẳng mà phải qua người quản lý. Nhận xét của AI chỉ để tham khảo khi đọc số liệu.\end{itemize}
+
+
+
+\paragraph{Thiết kế mở rộng: RPA chụp ảnh và xuất tệp CSV}
+
+Sơ đồ giữ cả phương án chụp màn hình và xuất tệp. Phiên bản hiện tại hỗ trợ xuất CSV và đọc bài chờ duyệt. Nhánh chụp màn hình là phương án mở rộng.
+
+
+Người quản lý thường cần ảnh màn hình hoặc tệp số liệu để đưa vào báo cáo. Hình \ref{fig:bpmn8} mô tả cách RPA làm thay việc này.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_8_rpa_anh_csv.png}
+
+\caption{Quy trình RPA chụp ảnh và xuất tệp CSV}
+
+\label{fig:bpmn8}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người quản lý chọn chụp ảnh hoặc xuất tệp CSV.
+
+\item Dự án giao việc cho RPA.
+
+\item RPA tự mở web rồi chụp ảnh màn hình hoặc tải tệp CSV.
+
+\item Hệ thống kiểm tra đã có tệp chưa.
+
+\item Nếu có, hệ thống lưu tệp để người quản lý xem và tải về.
+
+\item Nếu chưa có, người quản lý xem lý do lỗi.
+\end{enumerate}
+
+RPA làm việc trên giao diện giống như người dùng, nên có thể lỗi khi mạng chậm hoặc nút bấm bị đổi chỗ. Vì vậy hệ thống không xem việc chạy xong là thành công, mà phải kiểm tra có tệp thật hay không.
+
+RPA trong quy trình này chỉ đọc và lấy dữ liệu, không sửa số liệu của hệ thống. Nếu chạy lỗi, dữ liệu gốc vẫn được giữ nguyên.
+
+
 
 \subsection{Giải pháp công nghệ}
 
@@ -2858,13 +2866,13 @@ Khi đọc kết quả, người quản lý có thể mở phần “Xem căn c�
 
 \subsection{Kết chương}
 
-Chương này mô tả thiết kế quy trình và dữ liệu cho hệ thống, trong đó vòng đời nội dung, phê duyệt và đăng bài là trọng tâm. Các sơ đồ Google Analytics, email tự động và một số tác vụ RPA là phương án mở rộng, không phải chức năng đang vận hành. Chương 6 đối chiếu thiết kế với phần đã hiện thực và kết quả kiểm thử.
+Chương này đi từ mô hình hóa quy trình nghiệp vụ đến lựa chọn giải pháp công nghệ, kiến trúc, cơ sở dữ liệu, thiết kế thành phần và giao diện. Nội dung tập trung vào vòng đời bài viết, xác thực, phê duyệt, kết nối nền tảng và xử lý kết quả đăng. Một số sơ đồ về Google Analytics, email tự động và RPA được giữ lại như phương án mở rộng, có chú thích rõ trạng thái để tránh nhầm với chức năng đã vận hành. Chương 6 đối chiếu thiết kế này với phần hiện thực, kiểm thử và điều kiện chạy thử của dự án.
 
 \clearpage
 
-\section{HIỆN THỰC VÀ KIỂM THỬ}\label{sec:6}
+\section{KẾ HOẠCH HIỆN THỰC VÀ KIỂM THỬ HỆ THỐNG}\label{sec:6}
 
-Chương này trình bày cách hệ thống kiểm soát quyền truy cập, quản lý phiên bản bài viết và xử lý lịch đăng. Mục~\ref{sec:6.4} tổng hợp kết quả kiểm thử theo từng nhóm chức năng.
+Chương này trình bày cách các chức năng được hiện thực và tích hợp, gồm xác thực, lưu dữ liệu, phê duyệt, quản lý phiên bản, adapter mạng xã hội, lịch đăng và AI Analysis. Sau phần hiện thực, chương mô tả phương pháp kiểm thử bằng test tự động, mock dịch vụ ngoài và schema PostgreSQL riêng; cuối cùng hướng dẫn điều kiện cấu hình và vận hành thử nghiệm cục bộ. Nội dung phân biệt rõ chức năng có trong mã nguồn, thành phần cần cấu hình và phần chưa được xác nhận triển khai production.
 
 \subsection{Hiện thực quy trình nội dung}
 \label{sec:6.1}
@@ -3043,17 +3051,36 @@ Nếu Ollama không phản hồi kịp, biểu mẫu giữ nguyên bốn trườ
 \caption{Giữ nguyên nội dung đã nhập khi AI phản hồi chậm}\label{fig:ui-loi-ollama}
 \end{figure}
 
+\clearpage
+\subsection{Cấu hình và vận hành thử nghiệm}
+
+
+
+\subsubsection{Chuẩn bị môi trường}
+
+Môi trường phát triển sử dụng Node.js 22.12 trở lên, npm và PostgreSQL. Tệp \texttt{BE/.env.example} liệt kê tên biến cấu hình. Người triển khai tạo \texttt{BE/.env} cục bộ và tự cung cấp thông tin kết nối cùng credential; giá trị bí mật không được đưa vào báo cáo hoặc repository. Trước khi chạy phiên bản mới, cần cài dependency, áp dụng migration đã phát hành và sinh Prisma Client theo README của dự án.
+
+\subsubsection{Khởi chạy ứng dụng}
+
+Trong hai terminal riêng tại thư mục gốc, khởi chạy backend bằng \texttt{npm run dev:api} và frontend bằng \texttt{npm run dev}. Vite chuyển tiếp yêu cầu API về backend. Đăng nhập và dữ liệu nghiệp vụ yêu cầu PostgreSQL hoạt động; endpoint health chỉ xác nhận backend phản hồi, không xác nhận kết nối database. Chế độ build có thể chạy bằng \texttt{npm run build} rồi \texttt{npm start}, theo hướng dẫn trong README.
+
+\subsubsection{Các tiến trình tùy chọn}
+
+Publishing Worker là tiến trình riêng, opt-in và hiện chỉ đăng Facebook theo kế hoạch. Không bật worker trong khi kiểm tra UI thông thường vì worker có thể thực hiện đăng thật. Worker RPA cần tài khoản đọc và cấu hình origin; workflow n8n trong repository chưa được Publish. Email thật cần credential SMTP do người vận hành cấu hình. Instagram và Threads hiện hỗ trợ đăng ngay theo adapter, chưa được worker lịch xử lý.
+
+\subsubsection{Giới hạn triển khai}
+
+Dự án hiện được đánh giá trong môi trường phát triển và kiểm thử. Chưa ghi nhận hạ tầng production, quy trình CI/CD hoặc vận hành email tự động đã được nghiệm thu. Vì vậy, chương này chỉ mô tả các bước chạy thử cục bộ và điều kiện cần cho tiến trình tùy chọn, không khẳng định hệ thống đã triển khai dịch vụ thực tế.
+
 \subsection{Kết chương}
 \label{sec:6.8}
 
 Hệ thống hỗ trợ đăng nhập, soạn bài, duyệt và đăng theo quyền của từng vai trò. Chức năng đăng theo lịch hiện chỉ hỗ trợ Facebook. Phân tích bằng AI cần cấu hình cơ sở dữ liệu và Ollama. Quy trình gửi email qua n8n mặc định chưa bật.
 
 \clearpage
-\label{sec:7}
+\section{TỔNG KẾT}\label{sec:7}
 
-\section{TỔNG KẾT}
-
-Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ban đầu với kết quả thiết kế, hiện thực và kiểm thử. Chương nêu những giới hạn còn lại, gồm phạm vi hỗ trợ khác nhau giữa các nền tảng và các thành phần cần cấu hình, rồi đề xuất thứ tự phát triển tiếp theo. Phần kết luận chỉ rút ra nhận định từ bằng chứng đã trình bày, không suy rộng thành hiệu quả kinh doanh khi chưa có dữ liệu thực địa.
+Chương cuối tổng hợp mức độ hoàn thành mục tiêu nghiên cứu và xây dựng phần mềm quản trị tiếp thị số đa kênh. Các kết quả được đối chiếu với chức năng và bằng chứng đã trình bày ở những chương trước, gồm quản lý người dùng, quy trình nội dung, tích hợp nền tảng, lịch đăng, AI Analysis và kiểm thử. Chương đồng thời nêu rõ giới hạn về phạm vi adapter, cấu hình dịch vụ và dữ liệu đánh giá; từ đó đề xuất hướng phát triển theo thứ tự ưu tiên. Kết luận chỉ phản ánh kết quả kỹ thuật đã có, chưa khẳng định tác động kinh doanh khi chưa có dữ liệu thực địa.
 
 \subsection{Kết quả}
 \label{sec:7.1}
@@ -3066,7 +3093,7 @@ Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ba
 \begin{itemize}
 \item Hệ thống hiện phục vụ một workspace, chưa phải dịch vụ đa tổ chức.
 \item Worker lịch chỉ đăng Facebook. Instagram chỉ đăng ảnh JPEG ngay; Threads hỗ trợ đăng văn bản/ảnh ngay nhưng chưa có đọc bài hoặc lịch worker.
-\item AI Analysis phụ thuộc migration, dịch vụ Ollama và dữ liệu do người dùng cung cấp. Hệ thống chưa tự đồng bộ Facebook Insights.
+\item AI Analysis phụ thuộc migration, cấu hình Ollama và số liệu đầu vào do người dùng cung cấp; chưa tự đồng bộ Facebook Insights.
 \item Workflow n8n chưa active và email thật chưa được xác nhận; RPA phụ thuộc cấu hình trình duyệt và tài khoản.
 \item Chưa có tích hợp để quản lý chi phí thực tế, lead/conversion, ROI/ROAS, thu thập KPI tự động đa kênh, Google Analytics, quảng cáo, CRM, SEO hoặc đăng lên website.
 \item Chưa có đánh giá định lượng về thời gian tiết kiệm, tỷ lệ lỗi hay tác động đến hiệu suất chiến dịch.
@@ -3083,3 +3110,37 @@ Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ba
 Đề tài vận dụng Intelligent Automation vào quy trình quản trị nội dung tiếp thị số bằng cách kết hợp quy tắc nghiệp vụ, worker và adapter API; AI hỗ trợ người dùng ở các bước phù hợp. Dự án cho thấy các tác vụ có điều kiện rõ ràng có thể được xử lý tự động, trong khi phê duyệt và quyết định xuất bản vẫn thuộc về con người. Mức hỗ trợ khác nhau giữa Facebook, Instagram và Threads; các phần chưa tích hợp được xác định là giới hạn hoặc hướng phát triển, không được xem là kết quả đã hoàn thành.
 
 \clearpage
+
+\clearpage
+\appendix
+\section{Danh mục API theo nhóm chức năng}
+
+Bảng dưới đây tóm tắt các nhóm endpoint được công bố trong OpenAPI của dự án. Tên endpoint chi tiết và schema request/response được duy trì trong tệp \texttt{BE/api/openapi.json}; bảng không thay thế hợp đồng API.
+
+\begin{longtable}{|p{32mm}|p{108mm}|}
+\hline
+Nhóm chức năng & Endpoint tiêu biểu trong OpenAPI\\\hline
+Xác thực và thành viên & \texttt{/api/auth/*}\\\hline
+Workspace, bản ghi và lịch sử & \texttt{/api/workspace}, \texttt{/api/records/*}, \texttt{/api/history*}, \texttt{/api/snapshots/*}\\\hline
+Tài khoản mạng xã hội & \texttt{/api/social/accounts*}, \texttt{/api/social/facebook/*}, \texttt{/api/social/threads/*}\\\hline
+Đăng ngay và lịch nội dung & \texttt{/api/publish/facebook}, \texttt{/api/publishing/*}\\\hline
+AI Analysis & \texttt{/api/ai/status}, \texttt{/api/ai/imports*}, \texttt{/api/ai/analyses*}\\\hline
+Automation/RPA & \texttt{/api/automation/status}, \texttt{/api/automation/rpa/*}, \texttt{/api/automation/artifacts/*}\\\hline
+\end{longtable}
+
+\section{Danh mục biến cấu hình}
+
+Danh mục chỉ nêu tên biến trong \texttt{BE/.env.example}; không chứa giá trị cấu hình. Secret, access token, mật khẩu và chuỗi kết nối cần được cung cấp riêng trong môi trường chạy, không đưa vào tài liệu hoặc mã nguồn.
+
+\begin{longtable}{|p{36mm}|p{104mm}|}
+\hline
+Nhóm & Tên biến\\\hline
+Ứng dụng và PostgreSQL & \texttt{PORT}, \texttt{HOST}, \texttt{NODE\_ENV}, \texttt{DATABASE\_URL}, \texttt{POSTGRES\_PASSWORD}, \texttt{PG\_DUMP\_PATH}\\\hline
+Facebook & \texttt{PAGE\_ID}, \texttt{PAGE\_ACCESS\_TOKEN}, \texttt{FACEBOOK\_APP\_ID}, \texttt{FACEBOOK\_APP\_SECRET}, \texttt{FACEBOOK\_REDIRECT\_URI}, \texttt{GRAPH\_API\_VERSION}\\\hline
+Threads & \texttt{THREADS\_APP\_ID}, \texttt{THREADS\_APP\_SECRET}, \texttt{THREADS\_REDIRECT\_URI}\\\hline
+Token và media Instagram & \texttt{SOCIAL\_UI\_ORIGIN}, \texttt{SOCIAL\_TOKEN\_ENCRYPTION\_KEY}, nhóm \texttt{INSTAGRAM\_MEDIA\_*}\\\hline
+Worker và automation & \texttt{PUBLISHING\_WORKER\_ENABLED}, \texttt{RPA\_EMAIL}, \texttt{RPA\_PASSWORD}, \texttt{RPA\_BASE\_URL}, \texttt{N8N\_ENCRYPTION\_KEY}\\\hline
+AI & \texttt{OLLAMA\_MODEL}, \texttt{OLLAMA\_PORT}, \texttt{AI\_DAILY\_REQUEST\_LIMIT}, nhóm \texttt{AI\_MAX\_*} và \texttt{AI\_TIMEOUT\_MS}\\\hline
+\end{longtable}
+
+Các nhóm có dấu \texttt{*} được viết gọn để tránh dàn trang quá rộng; tham chiếu \texttt{BE/.env.example} để xem tên đầy đủ.

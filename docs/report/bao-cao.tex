@@ -1,7 +1,7 @@
 \documentclass[a4paper,13pt]{extarticle}
 \usepackage{fontspec,graphicx,xcolor,geometry,fancyhdr,float,longtable,array,hyperref,lastpage,needspace,setspace}
 \setmainfont{Times New Roman}
-\geometry{left=25mm,right=21mm,top=30mm,bottom=23mm,headheight=30pt,headsep=10pt,footskip=15mm}
+\geometry{left=25mm,right=21mm,top=30mm,bottom=23mm,headheight=34pt,headsep=10pt,footskip=15mm}
 \setcounter{secnumdepth}{5}
 \setcounter{tocdepth}{3}
 \counterwithin{figure}{section}
@@ -19,16 +19,16 @@
 \emergencystretch=2em
 \hypersetup{hidelinks}
 \fancyhf{}
-\fancyhead[L]{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}
-\fancyhead[R]{\tiny\bfseries BÁO CÁO ĐỒ ÁN\\TIẾP THỊ SỐ ĐA KÊNH}
+\fancyhead[L]{\raisebox{3pt}{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}}
+\fancyhead[R]{}
 \fancyfoot[L]{\tiny Intelligent Automation -- Tiếp thị số đa kênh}
 \fancyfoot[R]{\tiny Trang \thepage/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{.4pt}
 \renewcommand{\footrulewidth}{.4pt}
 \fancypagestyle{plain}{
 \fancyhf{}
-\fancyhead[L]{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}
-\fancyhead[R]{\tiny\bfseries BÁO CÁO ĐỒ ÁN\\TIẾP THỊ SỐ ĐA KÊNH}
+\fancyhead[L]{\raisebox{3pt}{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}}
+\fancyhead[R]{}
 \fancyfoot[L]{\tiny Intelligent Automation -- Tiếp thị số đa kênh}
 \fancyfoot[R]{\tiny Trang \thepage/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{.4pt}
@@ -84,9 +84,51 @@ TS. Lê Thanh Vân & CN. Thi Khắc Quân & CN. Dương Huỳnh Anh Đức
 \hypersetup{pageanchor=true}
 \pagestyle{fancy}
 \pagenumbering{roman}
-\section*{Tóm tắt}
-\addcontentsline{toc}{section}{Tóm tắt}
-Intelligent Automation (IA) kết hợp tự động hóa quy trình, RPA và AI để hỗ trợ các tác vụ lặp lại, đồng thời duy trì sự kiểm soát của con người ở các quyết định có ảnh hưởng. Đề tài nghiên cứu cách áp dụng IA vào tiếp thị số đa kênh qua quá trình phát triển phần mềm. Dự án tập trung vào quản lý tài khoản mạng xã hội, soạn và phê duyệt nội dung, lập lịch Facebook, đăng bài theo khả năng của từng nền tảng và lưu kết quả. Facebook Page, Instagram Professional và Threads được hỗ trợ ở các mức khác nhau. AI có thể gợi ý nội dung và phân tích số liệu người dùng cung cấp khi được cấu hình; worker lịch hiện chỉ đăng Facebook. RPA và email n8n là phần mở rộng, chưa bật mặc định. Dự án chưa quản lý chi phí thực tế, lead/conversion, ROI/ROAS hoặc thu thập KPI tự động đa kênh. Báo cáo trình bày cơ sở IA, yêu cầu, thiết kế, hiện thực, kiểm thử và giới hạn của phần mềm.
+\section*{Lời cảm ơn}
+\addcontentsline{toc}{section}{Lời cảm ơn}
+Nhóm sinh viên xin chân thành cảm ơn giảng viên hướng dẫn Phan Trung Hiếu đã dành thời gian theo dõi, góp ý và định hướng cho nhóm trong suốt quá trình lựa chọn phạm vi, phân tích yêu cầu, thiết kế và hiện thực dự án. Những nhận xét của Thầy giúp nhóm điều chỉnh cách tiếp cận Intelligent Automation, phân biệt rõ chức năng đã hoàn thành với nội dung mới dừng ở thiết kế hoặc cần cấu hình thêm, đồng thời trình bày kết quả dựa trên bằng chứng có thể kiểm tra.
+
+Nhóm xin cảm ơn quý Thầy Cô Khoa Khoa học và Kỹ thuật Máy tính, Trường Đại học Bách khoa, Đại học Quốc gia Thành phố Hồ Chí Minh đã trang bị kiến thức về kỹ thuật phần mềm, cơ sở dữ liệu, hệ thống thông tin và các lĩnh vực liên quan. Đây là nền tảng để nhóm vận dụng kiến thức vào việc xây dựng phần mềm quản trị tiếp thị số đa kênh.
+
+Nhóm cũng cảm ơn các thành viên đã cùng trao đổi yêu cầu, thực hiện các phần việc, rà soát giao diện, kiểm tra quy trình và hoàn thiện báo cáo. Quá trình phối hợp giúp nhóm nhận ra các tình huống phát sinh khi làm việc với dữ liệu có trạng thái, quyền người dùng và API của nền tảng bên ngoài.
+
+Do thời gian và nguồn lực có hạn, báo cáo và phần mềm vẫn còn những điểm cần tiếp tục hoàn thiện. Nhóm mong nhận được góp ý của quý Thầy Cô và Hội đồng để có thể cải thiện chất lượng sản phẩm cũng như hiểu biết về việc áp dụng Intelligent Automation vào thực tế.
+\clearpage
+\section*{Lời cam đoan}
+\addcontentsline{toc}{section}{Lời cam đoan}
+Chúng tôi cam đoan báo cáo này do các thành viên nhóm thực hiện trong khuôn khổ đề tài “Tìm hiểu Intelligent Automation và ứng dụng phát triển phần mềm quản trị tiếp thị số đa kênh”, dưới sự hướng dẫn của giảng viên hướng dẫn. Nội dung báo cáo được tổng hợp từ quá trình khảo sát, phân tích, thiết kế, xây dựng và kiểm tra dự án; các nhận định về chức năng được đối chiếu với mã nguồn, cấu hình và kết quả kiểm thử hiện có tại thời điểm hoàn thiện.
+
+Nhóm chịu trách nhiệm về tính trung thực của phần mô tả và kết quả trình bày. Những nội dung tham khảo từ tài liệu, công trình và nguồn trực tuyến đã được dẫn trong phần nội dung hoặc danh mục tài liệu tham khảo. Hình ảnh, sơ đồ và bảng biểu được sử dụng nhằm minh họa cho vấn đề nghiên cứu hoặc sản phẩm của dự án; nhóm không nhận là kết quả do mình tạo ra đối với tài liệu có nguồn bên ngoài.
+
+Nhóm phân biệt rõ chức năng đã hiện thực, chức năng cần cấu hình để sử dụng và chức năng mới dừng ở thiết kế hoặc hướng phát triển. Các nội dung chưa được tích hợp hay chưa có bằng chứng kiểm chứng không được trình bày như kết quả đã hoàn thành. Nhóm không sao chép kết quả của nhóm khác để thay thế cho nội dung của đề tài và sẽ chịu trách nhiệm trước Khoa, Nhà trường về lời cam đoan này.
+\clearpage
+\section*{Tóm tắt đề tài}
+\addcontentsline{toc}{section}{Tóm tắt đề tài}
+Đề tài tìm hiểu Intelligent Automation (IA) và vận dụng các nguyên tắc tự động hóa quy trình, RPA và trí tuệ nhân tạo vào dự án phần mềm quản trị tiếp thị số đa kênh. Trọng tâm là hỗ trợ nhóm tiếp thị quản lý vòng đời nội dung có kiểm soát: kết nối tài khoản, soạn và lưu phiên bản bài viết, gửi duyệt, lập kế hoạch, thực thi đăng bài trong phạm vi nền tảng hỗ trợ và lưu lại trạng thái xử lý. Báo cáo trước hết trình bày cơ sở lý thuyết về tiếp thị số đa kênh, IA, vai trò của con người trong các quyết định quan trọng và các công nghệ được lựa chọn. Tiếp đó, báo cáo khảo sát các sản phẩm liên quan, xác định yêu cầu và use case, phân tích quy trình nghiệp vụ, thiết kế kiến trúc, dữ liệu, giao diện và các thành phần tích hợp.
+
+Dự án hiện có xác thực và phân quyền trong một workspace, lưu trữ PostgreSQL, quản lý nội dung theo phiên bản, quy trình gửi duyệt và lịch sử thao tác. Các adapter mạng xã hội có phạm vi khác nhau: Facebook Page hỗ trợ quản lý bài và đăng; Instagram Professional hỗ trợ đăng ảnh ngay; Threads hỗ trợ đăng nội dung ngay. Publishing Worker chỉ xử lý lượt Facebook theo lịch khi được cấu hình. AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV, backend tính KPI và facts trước khi gửi dữ liệu cần thiết cho Ollama diễn giải; tính năng này phụ thuộc migration và cấu hình provider. Playwright/RPA cùng workflow email n8n là thành phần tùy chọn cần cấu hình riêng, workflow mẫu chưa bật mặc định.
+
+Báo cáo mô tả cách hiện thực, kiểm thử và vận hành thử nghiệm dựa trên mã nguồn cùng bằng chứng hiện có, đồng thời nêu giới hạn của dự án. Hệ thống chưa tự thu thập KPI đa kênh, quản lý chi phí, lead/conversion, ROI/ROAS hoặc được xác nhận triển khai production. Vì vậy, kết quả của đề tài được đánh giá ở khía cạnh nghiên cứu và xây dựng phần mềm; chưa đủ cơ sở để kết luận về hiệu quả kinh doanh của hoạt động tiếp thị.
+\clearpage
+\section*{Danh mục từ viết tắt}
+\addcontentsline{toc}{section}{Danh mục từ viết tắt}
+\small
+\begin{longtable}{|p{28mm}|p{112mm}|}
+\hline
+Từ viết tắt & Diễn giải\\\hline
+AI & Trí tuệ nhân tạo (Artificial Intelligence)\\\hline
+API & Giao diện lập trình ứng dụng (Application Programming Interface)\\\hline
+CSRF & Giả mạo yêu cầu xuyên trang (Cross-Site Request Forgery)\\\hline
+CSV & Tệp dữ liệu phân tách bằng dấu phẩy (Comma-Separated Values)\\\hline
+IA & Tự động hóa thông minh (Intelligent Automation)\\\hline
+KPI & Chỉ số đánh giá hiệu quả (Key Performance Indicator)\\\hline
+OAuth & Giao thức ủy quyền (Open Authorization)\\\hline
+RBAC & Kiểm soát truy cập dựa trên vai trò (Role-Based Access Control)\\\hline
+RPA & Tự động hóa quy trình bằng robot phần mềm (Robotic Process Automation)\\\hline
+SMTP & Giao thức truyền thư điện tử (Simple Mail Transfer Protocol)\\\hline
+\end{longtable}
+\normalsize
+\clearpage
 \clearpage
 \tableofcontents
 \clearpage
