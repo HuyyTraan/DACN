@@ -1,0 +1,2903 @@
+\section{GIỚI THIỆU ĐỀ TÀI}
+
+Chương này giới thiệu đề tài và lý do chọn bài toán quản trị tiếp thị số đa kênh. Từ khó khăn khi phối hợp nội dung, tài khoản và lịch đăng trên nhiều nền tảng, chương xác định mục tiêu nghiên cứu Intelligent Automation, phạm vi phần mềm và nhóm người dùng. Chương cũng nêu rõ những nội dung chưa được tích hợp để người đọc phân biệt mục tiêu đề tài với kết quả thực tế. Đây là cơ sở để trình bày lý thuyết và công nghệ ở Chương 2.
+
+\subsection{Bối cảnh và vấn đề}
+
+Nhóm tiếp thị thường phối hợp nội dung trên nhiều tài khoản mạng xã hội. Người soạn phải chọn đúng tài khoản; người quản lý phải duyệt đúng phiên bản; bài cần được đăng đúng thời điểm; kết quả phải được lưu để đối chiếu. Khi các bước này được theo dõi riêng trên bảng tính, qua tin nhắn và trên từng nền tảng, trạng thái bài viết dễ không đồng nhất, gây khó khăn khi xác định nguyên nhân sự cố.
+
+Intelligent Automation kết hợp tự động hóa quy trình, xử lý dữ liệu và AI để hỗ trợ công việc lặp lại. Tự động hóa không đồng nghĩa giao toàn quyền cho máy: hệ thống phải xác định điều kiện chuyển bước, quyền thực hiện, cách xử lý lỗi và điểm cần con người phê duyệt.
+
+Đề tài tập trung giải quyết ba vấn đề: thiếu trạng thái và lịch sử phiên bản thống nhất; quy trình đăng khác nhau về quyền và API giữa các nền tảng; nguy cơ thao tác tự động bị lặp hoặc cho kết quả không xác định khi thiếu bước kiểm tra, nhật ký và cơ chế dừng.
+
+\subsection{Mục tiêu}
+
+Mục tiêu là xây dựng và đánh giá dự án phần mềm áp dụng Intelligent Automation vào quy trình tiếp thị số đa kênh. Đề tài thực hiện các việc sau:
+
+\begin{enumerate}
+\item Làm rõ thành phần và nguyên tắc an toàn của Intelligent Automation trong quy trình có con người tham gia.
+\item Phân tích luồng soạn, duyệt, lập lịch và đăng; xác định vai trò, trạng thái, phiên bản và điểm kiểm soát.
+\item Thiết kế backend, cơ sở dữ liệu, adapter nền tảng và cơ chế ghi nhận lịch sử, lỗi.
+\item Hiện thực dự án và kiểm tra luồng trọng tâm bằng test tự động, tích hợp mô phỏng và tài khoản thử có xác nhận.
+\item Đánh giá mức hiện thực, giới hạn API và các thành phần tự động hóa còn phụ thuộc cấu hình.
+\end{enumerate}
+
+\subsection{Phạm vi}
+
+Phạm vi đăng ký của đề tài hướng đến quản trị tiếp thị số trên nhiều kênh và nghiên cứu khả năng ứng dụng Intelligent Automation. Trong giai đoạn hiện tại, dự án tập trung vào vòng đời nội dung mạng xã hội trong một workspace: đăng nhập và phân quyền, liên kết tài khoản, soạn bài, phê duyệt, lập lịch và ghi nhận kết quả trong PostgreSQL. Facebook Page hỗ trợ đọc, quản lý bài và đăng theo lịch; Instagram Professional hỗ trợ đăng ảnh ngay; Threads hỗ trợ đăng văn bản hoặc ảnh ngay. Mức hỗ trợ được mô tả riêng theo từng nền tảng.
+
+AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV; backend tính các chỉ số trước khi gửi dữ liệu cần thiết đến Gemini để tạo nhận xét. AI không tự duyệt, đổi lịch hoặc đăng bài. Migration và cấu hình provider phải sẵn sàng để dùng đầy đủ phần lưu báo cáo.
+
+Dự án chưa quản lý chi phí thực tế, lead/conversion, ROI/ROAS hoặc thu thập KPI tự động từ nhiều kênh. Website, Google Analytics, quảng cáo, CRM và SEO cũng chưa có tích hợp thật. RPA/Playwright và workflow email n8n cần cấu hình, chưa phải luồng vận hành mặc định. Các nội dung này không được xem là chức năng đã hoàn thành.
+
+\subsection{Đối tượng sử dụng}
+
+Dự án có bốn vai trò trong một workspace: Admin quản trị người dùng/cấu hình; Manager duyệt hoặc từ chối và theo dõi kết quả; Editor soạn và gửi bài chờ duyệt; Viewer chỉ đọc dữ liệu được cấp quyền.
+
+\begin{table}[H]
+\centering
+\caption{Vai trò và trách nhiệm chính}\label{tab:1-2}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.18\linewidth}|>{\raggedright\arraybackslash}p{0.72\linewidth}|}
+\hline
+Vai trò & Trách nhiệm trong quy trình\\\hline
+Admin & Quản lý người dùng, vai trò và cấu hình workspace.\\\hline
+Manager & Theo dõi kế hoạch; duyệt hoặc từ chối bài kèm lý do.\\\hline
+Editor & Soạn nội dung, lưu nháp, sửa bài và gửi duyệt.\\\hline
+Viewer & Chỉ xem dữ liệu được cấp quyền.\\\hline
+\end{tabular}
+\end{table}
+
+Backend kiểm tra quyền ở mỗi thao tác thay đổi; giao diện ẩn nút không thay thế kiểm tra phía máy chủ.
+
+\subsection{Ý nghĩa và giới hạn đánh giá}
+
+Đề tài khảo sát cách áp dụng Intelligent Automation vào quản trị tiếp thị số đa kênh. Phần mềm hiện thực tập trung vào quy tắc nghiệp vụ, worker đăng bài và API mạng xã hội; AI Analysis cùng một số tác vụ RPA cần cấu hình riêng. Báo cáo không kết luận phần mềm đã tiết kiệm thời gian hay tăng hiệu quả tiếp thị vì chưa có phép đo thực địa trước và sau khi sử dụng.
+
+\subsection{Cấu trúc báo cáo}
+
+Báo cáo gồm bảy chương. Chương 1 nêu vấn đề và phạm vi; Chương 2 trình bày Intelligent Automation và công nghệ; Chương 3 khảo sát sản phẩm liên quan; Chương 4 xác định yêu cầu; Chương 5 phân tích quy trình và thiết kế; Chương 6 mô tả hiện thực, kiểm thử và giới hạn dự án; Chương 7 tổng kết kết quả và hướng phát triển.
+\section{CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ}
+\setlength{\parskip}{2pt}
+
+Chương này giải thích các khái niệm cần dùng để đọc phần phân tích và thiết kế: tiếp thị đa kênh, vòng đời nội dung, phê duyệt, đo lường mạng xã hội, AI và Intelligent Automation. Sau đó, chương giới thiệu React/Vite, Node.js/Express, PostgreSQL, Prisma, API nền tảng và các công cụ tự động hóa có liên quan. Phần công nghệ phân biệt thành phần đang dùng trong phần mềm với dịch vụ mới ở mức cấu hình hoặc thiết kế mở rộng. Chương 3 tiếp tục bằng việc đối chiếu các sản phẩm cùng lĩnh vực.
+
+\subsection{Cơ sở lý thuyết}
+
+\subsubsection{Tiếp thị qua mạng xã hội và tiếp thị đa kênh}
+
+Theo Kaplan và Haenlein (2010), người dùng mạng xã hội vừa xem vừa tự tạo và chia sẻ nội dung. Nhờ vậy, thương hiệu có thể đăng bài và nhận phản hồi ngay từ người xem. Theo Bartoloni và Ancillai (2024), làm tiếp thị trên mạng xã hội cần có mục tiêu, chọn nội dung và tần suất đăng phù hợp, theo dõi quan hệ với khách hàng và đo kết quả.
+
+Tiếp thị đa kênh sử dụng nhiều kênh để phục vụ cùng một mục tiêu. Nội dung có thể được điều chỉnh theo đặc điểm từng kênh nhưng vẫn cần bảo đảm thông điệp nhất quán. Tiếp thị hợp kênh (omnichannel) kết nối trải nghiệm giữa các kênh, giúp khách hàng tiếp tục tương tác khi chuyển từ kênh này sang kênh khác. Dự án tập trung vào hoạt động của nhóm tiếp thị: quản lý nội dung và dữ liệu của nhiều kênh trong cùng một hệ thống.
+
+\subsubsection{Chiến dịch và vòng đời nội dung}
+
+Một chiến dịch có mục tiêu, đối tượng, thông điệp, thời gian và các kênh sẽ dùng. Các thông tin này cần được xác định trước khi soạn bài để thống nhất định hướng thực hiện. Nghiên cứu của Drossos, Coursaris và Kagiouli (2024) về bài đăng trên Facebook cho thấy nguồn đăng, nội dung và cách phân phối có liên quan đến mức tương tác.
+
+Từ ý tưởng đến khi có kết quả, một bài đi qua các bước viết nháp, gửi duyệt, hẹn giờ, đăng và xem số liệu. Các trạng thái này cần được phân biệt rõ. Chẳng hạn, bài đã duyệt vẫn chưa phải là bài đã đăng, vì còn phải chờ đến giờ và lúc đăng vẫn có thể bị lỗi. Do đó hệ thống lưu riêng ba thứ: bài nháp (PostDraft), kế hoạch đăng (PublishingPlan) và từng lượt đăng (Delivery).
+
+\subsubsection{Phê duyệt và quản trị nội dung}
+
+Quản trị nội dung xác định quyền soạn, chỉnh sửa và quyết định xuất bản bài viết. Dự án làm việc này bằng bốn vai trò là Admin, Manager, Editor và Viewer. Mỗi lần duyệt hoặc từ chối, hệ thống lưu lại người quyết định, thời điểm, bản đã đọc và lý do nếu từ chối.
+
+Một trường hợp cần chú ý là bài bị sửa sau khi đã duyệt. Khi đó nội dung không còn giống bản mà người duyệt đã đọc, nên bài phải được xem lại. Kế hoạch đăng có các trạng thái chờ duyệt (pending), bị từ chối (rejected) và đã lên lịch (scheduled).
+
+\subsubsection{Đo lường hoạt động tiếp thị trên mạng xã hội}
+
+Dựa trên khung đo lường của Peters và cộng sự (2013), nhóm lựa chọn chỉ số theo mục tiêu: lượt tiếp cận phản ánh mức độ phổ biến, còn lượt thích, bình luận và chia sẻ cho biết mức độ tương tác của người xem. Lượt nhấp, đơn hàng hay doanh thu cần nguồn dữ liệu riêng, không thể suy ra từ lượt thích.
+
+Hai con số chỉ so sánh được khi cùng loại chỉ số, cùng khoảng thời gian và cùng cách tính. Vì vậy mỗi số liệu trong hệ thống đều ghi nguồn, Page, kỳ đo và múi giờ. Máy chủ tính các chỉ số trước, sau đó AI mới nhận xét dựa trên kết quả đã tính.
+
+\subsubsection{AI trong tiếp thị và nguyên tắc có con người kiểm soát}
+
+AI có thể hỗ trợ các tác vụ như tạo bản nháp, tóm tắt và đề xuất phương án. Việc lựa chọn tác vụ cần giao cho AI phụ thuộc vào mục tiêu và tính chất của quyết định (Huang \& Rust, 2021). Do AI tạo sinh có thể tạo ra thông tin sai lệch, người dùng cần kiểm tra nội dung trước khi sử dụng. Hermann và Puntoni (2025) nhấn mạnh quyền tự quyết của người dùng, tính minh bạch và vai trò giám sát của con người.
+
+Trong dự án, AI gợi ý bài viết, đề cương chiến dịch và nhận xét số liệu. Duyệt bài, đăng bài và đổi trạng thái chiến dịch đều do người có quyền thực hiện.
+
+\subsubsection{Tự động hóa thông minh (Intelligent Automation)}
+
+Intelligent Automation (IA) phối hợp tự động hóa quy trình theo quy tắc với các công nghệ AI để xử lý những tình huống linh hoạt hơn; phạm vi và cách kết hợp các năng lực này được hệ thống hóa trong nghiên cứu tổng quan của Ng và cộng sự (2021). RPA phù hợp với các thao tác lặp lại theo quy trình xác định, còn AI có thể hỗ trợ xử lý nội dung hoặc dữ liệu khó mô tả hoàn toàn bằng quy tắc. Quy tắc nghiệp vụ điều phối luồng công việc và xác định khi nào cần chuyển quyết định cho con người. Vì vậy, một thiết kế IA cần nêu rõ đầu vào, điều kiện chuyển bước, quyền thực hiện, cách xử lý lỗi và điểm kiểm soát.
+
+Trong phạm vi đề tài, mức tự động hóa được phân biệt theo nhiệm vụ. Hệ thống có thể tự động kiểm tra điều kiện và cập nhật trạng thái khi quy tắc đã rõ; AI hỗ trợ tạo bản nháp hoặc diễn giải số liệu để người dùng xem xét; các quyết định có ảnh hưởng như duyệt và đăng vẫn do người có quyền thực hiện. RPA có thể thao tác trên giao diện khi cần đọc hoặc xuất dữ liệu, nhưng kết quả phải được kiểm tra. Cách phân loại này mô tả hướng thiết kế IA, không có nghĩa mọi quy trình trong dự án đều đã kết hợp đầy đủ RPA và AI.
+
+Trong dự án, PostgreSQL lưu trạng thái và phiên bản; backend áp dụng quy tắc phê duyệt; Publishing Worker xử lý lượt đăng Facebook đã đến hạn; adapter gọi API theo khả năng từng nền tảng. AI hỗ trợ gợi ý nội dung hoặc diễn giải số liệu khi provider và phần lưu trữ cần thiết đã được cấu hình. Playwright/RPA có mã cho một số thao tác đọc giao diện và xuất dữ liệu, còn workflow email n8n chưa bật mặc định. Đây là các thành phần với mức hiện thực khác nhau, không phải một tác nhân AI tự vận hành toàn bộ. Quy trình lấy Google Analytics và tự sinh bài bổ sung ở Hình \ref{fig:bpmn7} chỉ là thiết kế mở rộng. Người có quyền vẫn duyệt nội dung trước khi đăng.
+\subsection{Nền tảng công nghệ sử dụng}
+
+\subsubsection{Tổng quan công nghệ}
+
+JavaScript được sử dụng cho cả giao diện và máy chủ, giúp thống nhất ngôn ngữ phát triển giữa hai thành phần. Giao diện viết bằng React 19 và Vite 8 (Meta Platforms, n.d.-b; Vite, n.d.). Máy chủ chạy Node.js với Express 5 (OpenJS Foundation, n.d.). Dữ liệu được lưu trong PostgreSQL và máy chủ truy cập qua thư viện pg và Prisma 6 (PostgreSQL Global Development Group, n.d.; Prisma, n.d.).
+
+Giao diện và máy chủ trao đổi qua REST API. PostgreSQL lưu trạng thái để worker có thể xử lý lịch độc lập với phiên trình duyệt. AI được gọi từ backend; RPA và n8n là thành phần mở rộng cần cấu hình. Bảng \ref{tab:2-1} tóm tắt vai trò và trạng thái của từng phần.
+
+
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\hline
+Thành phần & Công nghệ & Vai trò\\\hline
+Giao diện & React 19, Vite 8, JavaScript/JSX, CSS & Soạn nội dung, hiển thị trạng thái duyệt, lịch và kết quả kết nối.\\\hline
+Backend & Node.js, Express 5, CommonJS & Kiểm tra phiên, quyền, quy tắc nghiệp vụ và gọi API nền tảng.\\\hline
+Cơ sở dữ liệu & PostgreSQL, pg, Prisma 6 & Lưu người dùng, kế hoạch, lượt đăng, phiên bản và nhật ký.\\\hline
+Tích hợp mạng xã hội & Meta Graph API, Threads API & Facebook Page và Instagram/Threads theo phạm vi hỗ trợ riêng của từng adapter.\\\hline
+Xử lý lịch & Publishing Worker, PostgreSQL & Nhận lượt đăng Facebook đã đến hạn; chỉ bật khi được cấu hình.\\\hline
+AI hỗ trợ & Gemini qua backend & Phân tích số liệu do người dùng cung cấp; AI không phê duyệt hoặc tự đăng bài.\\\hline
+Tự động hóa mở rộng & Playwright/RPA, n8n & Tác vụ đọc giao diện và workflow email cần cấu hình; workflow n8n chưa bật mặc định.\\\hline
+Tài liệu và kiểm thử & OpenAPI/Swagger, Postman, Node.js test runner & Mô tả API và kiểm tra nghiệp vụ; tích hợp bên ngoài dùng mock trừ khi có phiên chạy thật được ghi nhận.\\\hline\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{Công nghệ và vai trò trong hệ thống}\label{tab:2-1}
+\usebox{\reporttablebox}
+\end{table}
+
+\subsubsection{Frontend React và Vite}
+
+React chia giao diện thành nhiều phần nhỏ có thể dùng lại ở nhiều màn hình. JSX cho phép viết cấu trúc giao diện ngay trong JavaScript, còn Vite dùng để chạy thử khi lập trình và đóng gói khi triển khai. Trình duyệt chỉ hiển thị dữ liệu và gửi yêu cầu. Token mạng xã hội và logic kiểm tra quyền được xử lý ở máy chủ; mã và dữ liệu gửi đến trình duyệt có thể được người dùng kiểm tra.
+
+\subsubsection{Backend Node.js và Express}
+
+Express nhận các yêu cầu HTTP và chuyển đến đúng phần xử lý. Trước khi đọc, ghi dữ liệu hoặc gọi dịch vụ bên ngoài, máy chủ xác thực phiên đăng nhập và kiểm tra người dùng có quyền thực hiện thao tác hay không. Các địa chỉ API được mô tả theo chuẩn OpenAPI để phần giao diện và Postman dùng chung một tài liệu (OpenAPI Initiative, 2024).
+
+\subsubsection{PostgreSQL, pg và Prisma}
+
+Nhóm chọn PostgreSQL vì dữ liệu của hệ thống có nhiều quan hệ, ví dụ chiến dịch có nhiều bài và mỗi bài có nhiều lượt đăng. Thư viện pg được dùng cho các thao tác cần SQL trực tiếp, chẳng hạn worker nhận lượt đăng. Prisma 6 dùng cho các truy vấn thông thường và quản lý thay đổi cấu trúc bảng. Lịch sử và bản sao lưu cũng nằm trong PostgreSQL, nên không mất khi người dùng đóng trình duyệt.
+
+\subsubsection{REST, OpenAPI và Postman}
+
+REST là cách giao diện gửi yêu cầu đến máy chủ qua HTTP. Nhóm dùng OpenAPI 3 và Swagger để ghi lại từng API nhận gì và trả về gì, sau đó dùng Postman để gọi thử. Khi API thay đổi thì tài liệu phải sửa theo, đặc biệt là các API đăng, sửa và xóa bài vì chúng tác động đến trang thật.
+
+\subsubsection{Publishing Worker, n8n và Playwright/RPA}
+
+Publishing Worker là tiến trình riêng, hiện xử lý các lượt Facebook đã đến hạn khi được bật. Lịch Instagram và Threads chưa được worker thực thi; hai adapter này hỗ trợ đăng ngay theo các giới hạn riêng. n8n và Playwright có thể hỗ trợ thông báo hoặc tác vụ đọc giao diện khi được cấu hình (Microsoft, n.d.). Các workflow mẫu chưa kích hoạt và không phải điều kiện để đăng bài trực tiếp.
+
+\subsubsection{Dịch vụ ngoài}
+
+Hệ thống gọi Meta Graph API cho Facebook/Instagram và Threads API cho Threads; tài liệu Meta mô tả luồng xuất bản nội dung Instagram (Meta Platforms, n.d.-a; Czuryszkiewicz, 2026). Các thông tin xác thực được giữ ở backend. Website publishing và Google Analytics chưa có adapter thật trong dự án. Mỗi nền tảng có giới hạn về quyền, loại tài khoản và định dạng; backend cần trả lỗi rõ thay vì báo đã kết nối khi chưa xác minh được tài khoản.
+
+\subsubsection{AI hỗ trợ qua Gemini}
+
+AI được gọi qua backend bằng adapter Gemini; khóa API không gửi xuống trình duyệt. Với AI Analysis, người dùng nhập hoặc tải số liệu Page theo kỳ, backend tính KPI/facts rồi mới tạo payload cho mô hình. Phạm vi dữ liệu và hạn mức được kiểm tra trước khi gọi. Nhận xét là thông tin tham khảo; người quản lý tự đánh giá. Nếu thiếu migration hoặc dịch vụ AI không sẵn sàng, hệ thống phải báo trạng thái thay vì trình bày dữ liệu mẫu như dữ liệu thật.
+\subsection{Kết chương}
+
+Những khái niệm trong chương này là cơ sở để nhóm tách riêng bài nháp, kế hoạch và lượt đăng, đồng thời để con người quyết định thay vì AI. Trước khi đi vào yêu cầu của hệ thống, chương sau xem các sản phẩm hiện có đã làm được gì.
+
+\setlength{\parskip}{4pt}
+
+\section{CÁC SẢN PHẨM TƯƠNG TỰ}
+
+Chương này khảo sát Meta Business Suite, Buffer, Hootsuite và Sprout Social để nhận diện các chức năng thường gặp trong quản trị nội dung mạng xã hội. Mỗi sản phẩm được xem xét theo khả năng đăng và lập lịch, phê duyệt, phân quyền, thống kê và giới hạn sử dụng; thông tin được dẫn từ tài liệu của nhà cung cấp hoặc nguồn đánh giá đã nêu. Bảng cuối chương đối chiếu các sản phẩm với phạm vi phần mềm trong đề tài, đồng thời ghi rõ các khác biệt về nền tảng và mức tích hợp. Từ kết quả khảo sát, Chương 4 xác định yêu cầu phù hợp với phần mềm đang xây dựng.
+
+\subsection{Meta Business Suite}
+
+Theo bài so sánh của Buffer (n.d.-b), Meta Business Suite là công cụ miễn phí do Meta cung cấp để quản lý các kênh như Facebook và Instagram; phạm vi hỗ trợ Threads cần được đối chiếu theo tính năng hiện hành của nền tảng.
+
+\paragraph{Các chức năng chính}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Đăng và hẹn lịch bài cho Facebook, Instagram.
+\item Xem thống kê (insights) chi tiết của Facebook và Instagram, tách phần hiệu quả tự nhiên và phần quảng cáo.
+\item Đẩy bài viết thành quảng cáo (boost) và quản lý chiến dịch thông qua Ads Manager.
+\item Phân quyền cho thành viên theo từng mảng như nội dung, tin nhắn, quảng cáo, thống kê.\end{itemize}
+
+\paragraph{Ưu điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Miễn phí, không giới hạn dùng thử.
+\item Gắn trực tiếp với hệ sinh thái Meta nên có dữ liệu thống kê sâu và làm quảng cáo thuận tiện.
+\item Phân quyền thành viên khá chi tiết mà không mất thêm phí.\end{itemize}
+
+\paragraph{Nhược điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Chỉ phục vụ các kênh của Meta, không có góc nhìn tổng hợp nhiều nền tảng.
+\item Hẹn lịch từng bài một, không có hàng đợi bài.
+\item Không có bước phê duyệt: ai có quyền nội dung thì có thể đăng thẳng.
+\item Chưa có AI viết bài ngay trong màn hình soạn bài.
+\item Giao diện nhiều mục, người mới khó làm quen.\end{itemize}
+
+\subsection{Buffer}
+
+Buffer là công cụ lên lịch và quản lý nội dung mạng xã hội, có giao diện đơn giản, dễ học. Buffer hỗ trợ nhiều nền tảng, gồm Facebook, Instagram, Threads, LinkedIn, Pinterest, TikTok, YouTube Shorts, X, Google Business Profile, Bluesky và Mastodon. Theo thông tin của Buffer (n.d.-b), với Facebook Group và tài khoản Instagram cá nhân, công cụ có thể chỉ gửi nhắc nhở để người dùng tự đăng thay vì đăng tự động.
+
+\paragraph{Các chức năng chính}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Soạn bài và hẹn lịch đăng cho nhiều kênh, có kho ý tưởng (Ideas).
+\item Trợ lý AI giúp viết và chỉnh nội dung.
+\item Thống kê hiệu quả bài đăng, báo cáo (gói cao hơn có thêm báo cáo mang thương hiệu).
+\item Làm việc nhóm với phân quyền và quy trình phê duyệt (chỉ có ở gói Team).\end{itemize}
+
+\paragraph{Ưu điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Có gói miễn phí (tối đa 3 kênh, mỗi kênh 10 bài chờ đăng).
+\item Giá tính theo từng kênh, bắt đầu từ khoảng 6 USD mỗi kênh mỗi tháng (gói Essentials) và 12 USD (gói Team), phù hợp nhóm nhỏ.
+\item Giao diện gọn, dễ dùng.\end{itemize}
+
+\paragraph{Nhược điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Gói miễn phí và Essentials chỉ có một người dùng và không có phê duyệt, phân quyền; muốn có phải dùng gói Team.
+\item Số lượng yêu cầu API bị giới hạn theo gói.
+\item Không có các thành phần tự động hóa bằng RPA hay workflow tùy chỉnh.\end{itemize}
+
+\subsection{Hootsuite}
+
+Hootsuite là một trong những nền tảng quản lý mạng xã hội lâu đời, hướng đến doanh nghiệp vừa và lớn. Theo bài đánh giá của TechRadar (n.d.), Hootsuite hỗ trợ Facebook, Instagram, Pinterest, LinkedIn, YouTube và X, cùng nhiều ứng dụng tích hợp như Dropbox và Google Drive.
+
+\paragraph{Các chức năng chính}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Hẹn lịch đăng bài cho nhiều kênh từ một bảng điều khiển.
+\item Thống kê, báo cáo trực quan.
+\item Công cụ AI (OwlyWriter) giúp viết chú thích bài, gợi ý ý tưởng và tái sử dụng bài hiệu quả.
+\item Lắng nghe mạng xã hội (social listening), quản lý đánh giá, tích hợp ứng dụng ngoài.
+\item Quy trình phê duyệt (từ gói Advanced).\end{itemize}
+
+\paragraph{Ưu điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Nhiều tính năng, thống kê và báo cáo mạnh.
+\item Quản lý nhiều tài khoản ở một chỗ, kết nối được với nhiều ứng dụng khác.
+\item Có sẵn AI hỗ trợ viết nội dung.\end{itemize}
+
+\paragraph{Nhược điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Chi phí cao: theo đánh giá của TechRadar, gói Standard khoảng 199 USD mỗi tháng (trả theo năm) và Advanced khoảng 399 USD; không còn gói miễn phí, chỉ có dùng thử.
+\item Giao diện nhiều chức năng nên người mới có thể thấy rối.
+\item Phê duyệt chỉ có ở gói cao; hỗ trợ ưu tiên 24/7 chỉ dành cho Enterprise.\end{itemize}
+
+\subsection{Sprout Social}
+
+Sprout Social là nền tảng quản lý mạng xã hội trả phí, hướng đến các nhóm tiếp thị và chăm sóc khách hàng. Theo Sprout Social (n.d.), sản phẩm này hỗ trợ cộng tác nhóm, theo dõi từ khóa và đối thủ.
+
+\paragraph{Các chức năng chính}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Lên lịch và cộng tác soạn bài trong nhóm tiếp thị.
+\item Phê duyệt bài (từ gói Professional).
+\item Theo dõi từ khóa, đối thủ; báo cáo hiệu quả bài và quảng cáo.
+\item Các tính năng hỗ trợ bằng AI (ví dụ cải thiện bài viết, gợi ý trả lời).\end{itemize}
+
+\paragraph{Ưu điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Mạnh về làm việc nhóm, chăm sóc khách hàng và báo cáo.
+\item Có dùng thử 30 ngày, thường không cần thẻ tín dụng.\end{itemize}
+
+\paragraph{Nhược điểm}
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item Giá tính theo từng người dùng và khá cao: từ khoảng 199 USD mỗi người mỗi tháng (gói Standard, trả theo năm), và 299 USD cho gói Professional có phê duyệt.
+\item Gói thấp giới hạn số hồ sơ mạng xã hội (Standard: 5 hồ sơ).
+\item Quá nhiều chức năng so với nhu cầu của nhóm nhỏ hoặc sinh viên.\end{itemize}
+
+\subsection{So sánh và nhận xét chung}
+
+\needspace{6\baselineskip}
+\begin{table}[H]
+\centering
+\caption{So sánh các sản phẩm liên quan với dự án}
+\label{tab:3-1}
+\small
+\setlength{\tabcolsep}{5.5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{1.8cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.1cm}|}
+\hline
+\textbf{Tính năng} & \textbf{Meta Business Suite} & \textbf{Buffer} & \textbf{Hootsuite} & \textbf{Sprout Social} & \textbf{Dự án} \\ \hline
+Nền tảng hỗ trợ & Kênh của Meta & Nhiều & Nhiều & Nhiều & 3 mạng xã hội \\ \hline
+Hẹn lịch đăng bài & Có & Có & Có & Có & Facebook \\ \hline
+Phê duyệt bài & Không & Có & Có & Có & Có \\ \hline
+Phân quyền & Có & Có & Có & Có & Có \\ \hline
+AI viết bài & Không & Có & Có & Có & Có, khi cấu hình \\ \hline
+Thống kê & Có & Có & Có & Có & Số liệu nhập vào \\ \hline
+Chạy quảng cáo & Có & Không & Có & Có & Không \\ \hline
+Tự động hóa bằng RPA & Không & Không & Không & Không & Mã thử nghiệm \\ \hline
+Dùng miễn phí & Có & Có & Không & Không & Có \\ \hline
+\end{tabular}
+\end{table}
+
+Trong dự án, lịch worker hiện chỉ đăng Facebook; Instagram và Threads hỗ trợ đăng ngay trong phạm vi adapter. AI cần được cấu hình mới dùng được, còn phần phân tích dùng số liệu người dùng nhập. Mã RPA đang ở mức thử nghiệm. Website, quảng cáo và dịch vụ phân tích bên ngoài chưa có tích hợp thật. Bảng này dùng để đối chiếu phạm vi, không khẳng định dự án có đủ tính năng của các sản phẩm thương mại.
+
+Từ bảng so sánh, nhóm rút ra một số nhận xét:
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\item \textbf{Công cụ miễn phí hoặc rẻ} (Meta Business Suite, Buffer gói thấp; Buffer, n.d.-a) dễ tiếp cận. Meta Business Suite chỉ phục vụ các kênh của Meta và không có phê duyệt bài. Buffer có phê duyệt và phân quyền ở gói trả phí.
+\item \textbf{Công cụ đầy đủ} (Hootsuite, Sprout Social) có phê duyệt và thống kê tốt nhưng giá cao so với một nhóm nhỏ.
+\item RPA có mã thử nghiệm trong repository nhưng chưa được bật mặc định, vì vậy báo cáo không xem đây là lợi thế vận hành đã được kiểm chứng.
+\item Buffer, Hootsuite và Sprout Social hỗ trợ nhiều nền tảng hơn. Hootsuite và Sprout Social còn hỗ trợ theo dõi thảo luận trên mạng xã hội. Đây là những phần dự án chưa đưa vào phạm vi đề tài.\end{itemize}
+
+Từ khảo sát, đề tài chọn vòng đời nội dung mạng xã hội làm phạm vi áp dụng IA. Phần mềm tập trung vào soạn, duyệt, lập lịch Facebook và đăng qua adapter của Facebook, Instagram, Threads. AI, RPA và n8n chỉ được xem là thành phần đã làm khi có cấu hình và kiểm thử tương ứng.
+
+\subsection{Kết chương}
+
+So sánh bốn sản phẩm cho thấy phê duyệt, lập lịch và thống kê là những chức năng phổ biến trong quản trị nội dung. Từ đó, đề tài xác định yêu cầu xây dựng quy trình phê duyệt phù hợp với nhóm tiếp thị nhỏ và gửi thông báo đến người duyệt. Chương 4 cụ thể hóa các yêu cầu này.
+
+\section{HỆ THỐNG ĐỀ XUẤT}
+
+Chương này chuyển mục tiêu đề tài thành mô tả hệ thống và các yêu cầu cụ thể. Trước hết, chương xác định vai trò người dùng và cách phần mềm xử lý tài khoản, nội dung, phê duyệt, lập lịch, phân tích số liệu do người dùng nhập và lịch sử. Tiếp đó, các yêu cầu chức năng, phi chức năng và dữ liệu được nhóm theo nhiệm vụ để làm căn cứ thiết kế. Những yêu cầu không có tích hợp thật được đánh dấu là ngoài phạm vi hiện thực. Chương 5 dùng các yêu cầu này để mô hình hóa quy trình và kiến trúc.
+
+\subsection{Mô tả hệ thống}
+
+Người dùng thao tác trên giao diện React. Backend xác thực phiên và vai trò, kiểm tra dữ liệu, lưu trạng thái vào PostgreSQL rồi gọi adapter tương ứng. Mỗi thay đổi nội dung làm tăng phiên bản; quyết định duyệt gắn với phiên bản cụ thể. Khi Manager/Admin duyệt kế hoạch, backend mới tạo lượt đăng. Worker chỉ nhận lượt còn hiệu lực, đã được duyệt và đúng phiên bản; nếu không rõ kết quả từ nền tảng thì chuyển sang kiểm tra thủ công, không tự đăng lại.
+
+Trong phạm vi dự án, Facebook Page có chức năng quản lý bài và worker đăng theo lịch. Instagram Professional và Threads hỗ trợ kết nối và đăng ngay theo giới hạn đã nêu ở Bảng \ref{tab:4-2}; mỗi nền tảng được mô tả theo đúng chức năng adapter hiện hỗ trợ. AI phân tích số liệu là nhánh hỗ trợ; người dùng vẫn quyết định nội dung và thao tác đăng. n8n/RPA chưa được bật mặc định.
+
+\paragraph{Mục tiêu của hệ thống}
+
+\begin{itemize}
+\item Tập trung luồng nội dung, phê duyệt và lịch sử trong một workspace dùng PostgreSQL.
+\item Tự động hóa bước có quy tắc rõ ràng, có kiểm tra quyền, phiên bản và trạng thái trước khi chạy.
+\item Tách adapter theo nền tảng và hiển thị rõ thao tác được hỗ trợ hoặc chưa hỗ trợ.
+\item Giữ quyền duyệt và quyết định cuối cùng ở Admin/Manager; AI và RPA không tự thay đổi quyết định đó.
+\end{itemize}
+
+\subsubsection{Đối tượng sử dụng}
+
+Hệ thống có bốn vai trò trong một workspace. Admin quản lý người dùng và cấu hình; Manager duyệt, từ chối và theo dõi lịch; Editor soạn bài và gửi duyệt; Viewer chỉ đọc thông tin được cấp quyền. Backend thực thi việc kiểm soát quyền; giao diện hiển thị các thao tác phù hợp với từng vai trò.
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.160\linewidth}|>{\raggedright\arraybackslash}p{0.160\linewidth}|>{\raggedright\arraybackslash}p{0.160\linewidth}|>{\raggedright\arraybackslash}p{0.160\linewidth}|}
+\hline
+Nhóm thao tác & Admin & Manager & Editor & Viewer\\\hline
+Xem dữ liệu được cấp quyền & Có & Có & Có & Có\\\hline
+Soạn và cập nhật nội dung & Có & Có & Có & Không\\\hline
+Gửi nội dung để duyệt & Có & Có & Có & Không\\\hline
+Duyệt hoặc từ chối & Có & Có & Không (mặc định) & Không\\\hline
+Nhập số liệu, yêu cầu AI phân tích & Có & Có & Không & Không\\\hline
+Quản lý người dùng & Có & Không & Không & Không\\\hline
+Cấu hình & Có & Tùy cấu hình & Không & Không\\\hline
+Khôi phục workspace từ bản sao lưu & Có & Không & Không & Không\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{Quyền của từng vai trò ở mức tổng quát}\label{tab:4-1}
+\usebox{\reporttablebox}
+\end{table}
+
+Máy chủ kiểm tra quyền ở từng thao tác. Giao diện cũng ẩn những nút mà người dùng không được bấm, nhưng đó chỉ là để dễ dùng. Nếu chỉ ẩn nút mà không kiểm tra ở máy chủ, một người biết địa chỉ API vẫn có thể gửi yêu cầu trực tiếp.
+
+\subsubsection{Các mô-đun của hệ thống}
+
+Các mô-đun được tổ chức quanh vòng đời nội dung và các điểm tự động hóa:
+
+\begin{enumerate}
+\item \textbf{Danh tính và workspace}: đăng nhập, vai trò, cấu hình kết nối, lưu dữ liệu và audit.
+\item \textbf{Tài khoản và adapter}: xác minh tài khoản Facebook Page, Instagram Professional và Threads; mỗi adapter công bố đúng tập thao tác của nền tảng.
+\item \textbf{Nội dung và phê duyệt}: bản nháp, phiên bản, gửi duyệt, từ chối kèm lý do và gửi lại.
+\item \textbf{Lịch và đăng bài}: kế hoạch PostgreSQL, worker Facebook, biên nhận đăng ngay và trạng thái cần kiểm tra khi provider trả kết quả không rõ.
+\item \textbf{AI hỗ trợ}: tính KPI từ dữ liệu người dùng nhập, tạo facts và gửi phần dữ liệu đã chọn cho Gemini để diễn giải.
+\item \textbf{RPA/email mở rộng}: worker Playwright đọc giao diện và workflow n8n mẫu; cần cấu hình riêng, chưa bật mặc định.
+\end{enumerate}
+
+Các mục quảng cáo, CRM, SEO, website publishing và Google Analytics trong bản thiết kế ban đầu không thuộc phần tích hợp thật của dự án.
+\subsubsection{Các luồng nghiệp vụ chính}
+
+\paragraph{Soạn và phê duyệt nội dung}
+
+Editor tạo bản nháp, chọn tài khoản đã xác minh, xem preview rồi gửi duyệt. Backend lưu phiên bản và trạng thái \emph{pending}; thao tác gửi duyệt chưa tạo delivery. Admin/Manager duyệt hoặc từ chối kèm lý do. Khi nội dung bị sửa sau duyệt, phiên bản mới cần được duyệt lại.
+
+\paragraph{Lập lịch và thực thi}
+
+Khi kế hoạch được duyệt, hệ thống tạo delivery cho phiên bản hiện hành. Publishing Worker hiện chỉ xử lý Facebook. Instagram và Threads được gọi qua luồng đăng ngay, không phải qua worker lịch. Lượt quá hạn không được đăng muộn; lượt có kết quả không rõ cần đối chiếu với nền tảng trước khi xử lý tiếp.
+
+\paragraph{AI và tự động hóa có giám sát}
+
+AI Analysis dùng số liệu Facebook do người dùng nhập hoặc tải CSV; backend tính KPI trước khi gọi Gemini. RPA có thể đọc màn hình hoặc xuất tệp khi worker được cấu hình. Workflow email trong n8n chưa kích hoạt. Không có bước nào trong các luồng này tự duyệt nội dung hoặc tự quyết định tăng ngân sách.
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\hline
+Nền tảng & Làm được trong dự án & Giới hạn và điều kiện\\\hline
+Facebook Page & Xác minh Page; đọc và quản lý bài; đăng chữ/ảnh ngay. Worker lịch chỉ nhận Facebook. & Page token, quyền Meta và cấu hình backend hợp lệ.\\\hline
+Instagram & Phát hiện tài khoản Professional liên kết; đăng ảnh JPEG ngay. & Chưa đọc bài hoặc chạy lịch worker; ảnh cần URL công khai để Meta truy cập.\\\hline
+Threads & OAuth và đăng văn bản hoặc ảnh JPG ngay. & Chưa hỗ trợ đọc/sửa/xóa bài hoặc lịch worker; phụ thuộc quyền và trạng thái ứng dụng Meta.\\\hline
+Website, Google Analytics & Chưa tích hợp trong dự án. & Hướng mở rộng; không đưa vào kết quả đã hiện thực.\\\hline
+Nền tảng khác & Chưa có adapter thật. & TikTok, YouTube, Zalo, LinkedIn và X nằm ngoài phạm vi.\\\hline\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subsubsection{Mức hỗ trợ từng nền tảng}
+\begin{table}[H]
+\centering
+\caption{Mức hỗ trợ từng nền tảng}\label{tab:4-2}
+\usebox{\reporttablebox}
+\end{table}
+
+\Needspace{12\baselineskip}
+\subsection{Yêu cầu của hệ thống đề xuất}
+
+\subsubsection{Yêu cầu chức năng}
+
+Các yêu cầu dưới đây được giới hạn theo mục tiêu của đề tài và khả năng của dự án. Trọng tâm là quy trình nội dung có kiểm soát: kết nối tài khoản, soạn bài, phê duyệt, lập lịch Facebook, đăng ngay theo adapter và lưu kết quả. Dự án không triển khai quản lý chi phí thực tế, lead/conversion, ROI/ROAS, thu thập dữ liệu marketing tự động đa kênh hay đề xuất tối ưu ngân sách. Những chức năng này được lược khỏi phạm vi hiện thực; Chương 6 ghi rõ các phần cần cấu hình hoặc chưa tích hợp.
+
+\paragraph{Nhóm 1: Tài khoản, kênh và lịch sử}
+
+\textbf{FR-01 Tài khoản và phân quyền.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho phép đăng nhập, đăng xuất và tiếp tục phiên làm việc còn hợp lệ.
+\item Từ chối khi sai thông tin đăng nhập, tài khoản bị khóa hoặc phiên đã hết hạn.
+\item Kiểm tra quyền Admin, Manager, Editor, Viewer ở máy chủ cho từng thao tác.
+\item Cho Admin quản lý thành viên (thêm, sửa, khóa, đổi vai trò), nhưng không cho vô hiệu hóa Admin hoạt động cuối cùng.\end{itemize}
+
+\emph{Nhóm người dùng:} tất cả vai trò (đăng nhập); Admin (quản lý thành viên).
+
+\textbf{FR-02 Kênh và kết nối.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho xem, lọc và quản lý danh sách kênh, tài khoản trong workspace.
+\item Liên kết tài khoản mạng xã hội qua OAuth; người dùng thấy rõ màn hình xin quyền của nền tảng và tự đồng ý.
+\item Chỉ coi tài khoản là đã liên kết khi kết nối thành công; danh sách nội bộ không tự tạo quyền gọi API.\end{itemize}
+
+\textbullet{} Mã hóa token ở máy chủ, không đưa token ra giao diện.
+
+
+
+\emph{Nhóm người dùng:} Admin, Manager (kết nối); các vai trò khác chỉ xem theo quyền.
+
+\textbf{FR-03 Bài trên Facebook Page.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho đọc danh sách bài của Page đã kết nối.
+\item Cho người quản lý sửa hoặc xóa bài khi Facebook và quyền token cho phép.
+\item Báo rõ khi thao tác không được nền tảng hỗ trợ.
+\item Không tự biến bài đọc từ Facebook thành bài soạn trong workspace.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager (sửa, xóa); các vai trò khác xem.
+
+\textbf{FR-16 Lịch sử và khôi phục.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho tra cứu lịch sử thao tác theo quyền.
+\item Cho Admin và Manager xem bản sao lưu của workspace.
+\item Chỉ cho Admin xác nhận khôi phục, sau khi kiểm tra phiên bản dữ liệu hiện tại.
+\item Ghi lại dấu vết việc khôi phục; không đăng lại bài hay gửi lại email đã phát sinh.\end{itemize}
+
+\emph{Nhóm người dùng:} tất cả vai trò (xem lịch sử); Admin, Manager (xem bản sao lưu); Admin (khôi phục).
+
+\paragraph{Nhóm 2: Chiến dịch và nội dung}
+
+\textbf{FR-04 Chiến dịch và quảng cáo.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho tạo, xem, lọc và cập nhật chiến dịch theo kênh, người phụ trách, thời gian và trạng thái.
+\item Cho ghi nhận thông tin quảng cáo nội bộ gắn với chiến dịch.
+\item Làm rõ rằng thông tin quảng cáo chỉ là ghi nhận nội bộ; hệ thống không tạo hay điều khiển quảng cáo trên Meta Ads.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager, Editor (tạo, sửa); Viewer (xem).
+
+\textbf{FR-05 AI đề cương chiến dịch.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho gửi bản mô tả để nhận tối đa 3 phương án đề cương.
+\item Cho người dùng xem, chọn, sửa, rồi xác nhận lưu phương án.
+\item Báo lỗi rõ ràng khi AI bị lỗi hoặc hết hạn mức, và cho thử lại.
+\item Chỉ người dùng mới đổi được trạng thái và lịch của chiến dịch.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager, Editor.
+
+\textbf{FR-06 Soạn bài và AI nội dung.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho tạo, sửa và lưu nháp bài kèm ảnh, Page đăng và lịch dự kiến.
+\item Cho nhờ AI gợi ý tối đa 3 phương án nội dung; người dùng tự chọn và chỉnh sửa.
+\item Ghi rõ nội dung do AI gợi ý và chưa được duyệt.
+\item Lưu bản nháp để có thể quay lại soạn tiếp.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager, Editor.
+
+\paragraph{Nhóm 3: Phê duyệt và đăng bài}
+
+\textbf{FR-07 Phê duyệt và gửi lại.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho Editor gửi phiên bản bài hiện tại để chờ duyệt.
+\item Cho Admin và Manager duyệt hoặc từ chối; khi từ chối bắt buộc ghi lý do.
+\item Cho Editor sửa và gửi lại; mỗi lần gửi lại tạo một lượt chờ duyệt mới.
+\item Không tự đăng bài chỉ vì bài đã được gửi duyệt.\end{itemize}
+
+\emph{Nhóm người dùng:} Editor (gửi duyệt, gửi lại); Admin, Manager (duyệt, từ chối).
+
+\textbf{FR-08 Lịch nội dung.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho xem và quản lý kế hoạch, lượt đăng trên lịch.
+\item Theo dõi riêng kế hoạch và lượt đăng, theo phiên bản, nơi đăng và thời điểm.
+\item Chỉ cho tạo lượt đăng từ kế hoạch đã được duyệt.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager (quản lý); Editor, Viewer (xem).
+
+\textbf{FR-09 Thực thi đăng.} Hệ thống phải:
+
+\begin{itemize}
+\item Chỉ cho worker lấy lượt đã đến giờ, còn hiệu lực và thuộc bản đã duyệt.
+\item Lưu kết quả mỗi lượt: thành công, lỗi hoặc chưa xác định.
+\item Hủy lượt chờ quá hạn theo quy tắc đã đặt.
+\item Không tự đăng lại lượt đang chạy hoặc chưa rõ kết quả, để tránh đăng trùng.
+\item Worker đăng theo lịch hiện chỉ hỗ trợ Facebook; Instagram và Threads hỗ trợ đăng ngay, chưa có worker lịch.\end{itemize}
+
+\emph{Nhóm người dùng:} hệ thống (worker) thực hiện; Admin, Manager theo dõi và xử lý.
+
+\textbf{FR-10 Đăng ngay đa nền tảng.} Hệ thống phải:
+
+\begin{itemize}
+\item Yêu cầu người dùng xác nhận trước khi đăng ngay.
+\item Với Facebook: đăng chữ và ảnh theo quyền API.
+\item Với Instagram: chỉ đăng ảnh JPG của tài khoản Professional đã liên kết, với link ảnh công khai.
+\item Threads cần App, quyền và callback hợp lệ. Website đăng ngay khi có API và khóa hợp lệ.
+\item Báo lý do khi một kênh chưa đăng được.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager.
+
+\paragraph{Nhóm 4: Tự động hóa}
+
+\textbf{FR-11 RPA đọc bài và email.} Hệ thống phải:
+
+\begin{itemize}
+\item Khi đã cấu hình, cho n8n đưa việc vào PostgreSQL và worker RPA dùng Playwright đọc bài đang chờ duyệt.
+\item Chỉ dùng kết quả đọc hợp lệ.
+\item Trước khi gửi email, kiểm tra lại phiên bản, trạng thái bài và người nhận.
+\item Không để RPA tự duyệt hoặc tự đăng bài.\end{itemize}
+
+\emph{Nhóm người dùng:} hệ thống (n8n, RPA) thực hiện; người duyệt nhận email.
+
+\textbf{FR-12 RPA và workflow.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho người quản lý xem cấu hình, lịch sử chạy và kết quả của từng tác vụ.
+\item Cho worker chụp Dashboard hoặc xuất CSV khi giao diện và cấu hình cho phép.
+\item Hiển thị n8n và worker đang chạy hay đã dừng.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager.
+
+\paragraph{Nhóm 5: Phân tích và báo cáo}
+
+\textbf{FR-13 Nhập số liệu và AI phân tích.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho nhập số liệu Page theo kỳ bằng form/CSV, tối đa 30 bài mỗi Page trong một lần nhập, kèm nguồn và múi giờ.
+\item Kiểm tra dữ liệu nhập và tính chỉ số trước khi gọi AI.
+\item Chỉ cho AI nhận xét tập số liệu đã chọn, nêu rõ căn cứ cho từng nhận xét.
+\item AI chỉ phân tích bộ số liệu Page do người dùng nhập hoặc tải lên; không tự đăng hay đổi lịch.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager.
+
+\textbf{FR-14 Tổng quan và báo cáo.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho xem trang Tổng quan và báo cáo theo kỳ từ dữ liệu đã có trong hệ thống.
+\item Hiển thị nguồn dữ liệu và báo khi thiếu hoặc lỗi dữ liệu.
+\item Khi đổi bộ lọc, chỉ tải lại số liệu đã có.\end{itemize}
+
+\emph{Nhóm người dùng:} tất cả vai trò.
+
+\paragraph{Nhóm 6: Dữ liệu nội bộ}
+
+\textbf{FR-15 Dữ liệu nội bộ.} Hệ thống phải:
+
+\begin{itemize}
+\item Cho quản lý khách hàng, phân loại khách hàng và ghi nhận hội thoại nội bộ.
+\item Cho quản lý từ khóa, URL đích, kết quả kiểm tra có nguồn và thông tin đối thủ.
+\item Khi chưa có kết nối thu thập từ bên ngoài, chỉ lưu dữ liệu do người dùng nhập.
+\item Chỉ lưu thứ hạng, lượng truy cập và thông tin đối thủ khi có nguồn.\end{itemize}
+
+\emph{Nhóm người dùng:} Admin, Manager, Editor (quản lý); Viewer (chỉ xem hội thoại).
+
+\subsubsection{Yêu cầu phi chức năng}
+
+Ngoài các chức năng, hệ thống cần an toàn, hoạt động ổn định và dễ sửa chữa. Nhóm chia các yêu cầu này thành ba nhóm và ghi kèm cách kiểm tra cho từng yêu cầu. Mức tải cụ thể sẽ được xác định khi kiểm thử.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.130\linewidth}|>{\raggedright\arraybackslash}p{0.190\linewidth}|>{\raggedright\arraybackslash}p{0.330\linewidth}|>{\raggedright\arraybackslash}p{0.270\linewidth}|}
+\hline
+Mã & Yêu cầu & Đặc tả & Cách kiểm tra\\\hline
+NFR-01 & Bảo mật phiên đăng nhập & Phiên làm việc lưu bằng cookie; có cơ chế chống CSRF; phiên tự hết hạn và có thể bị thu hồi; quyền kiểm tra ở máy chủ. & Kiểm tra cookie, CSRF, phiên hết hạn hoặc bị thu hồi và thử gọi API khi không đủ quyền.\\\hline
+NFR-02 & Bảo vệ thông tin bí mật & Token mạng xã hội và khóa dịch vụ không xuất hiện ở giao diện hay localStorage; token được mã hóa khi lưu ở máy chủ. & Rà soát mã nguồn, dữ liệu trình duyệt; kiểm tra token trong cơ sở dữ liệu đã được mã hóa; khóa mã hóa quản lý ở môi trường triển khai.\\\hline
+NFR-08 & Quyền riêng tư & Chỉ gửi cho AI phần dữ liệu người dùng đã chọn; hạn chế thông tin cá nhân khách hàng gửi ra ngoài. & Xem lại các trường dữ liệu gửi cho AI, thời gian lưu và quyền truy cập theo chính sách triển khai.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\paragraph{Nhóm 1: Bảo mật và quyền riêng tư}
+\begin{table}[H]
+\centering
+\caption{Yêu cầu phi chức năng về bảo mật và quyền riêng tư}\label{tab:4-3}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.130\linewidth}|>{\raggedright\arraybackslash}p{0.190\linewidth}|>{\raggedright\arraybackslash}p{0.330\linewidth}|>{\raggedright\arraybackslash}p{0.270\linewidth}|}
+\hline
+Mã & Yêu cầu & Đặc tả & Cách kiểm tra\\\hline
+NFR-03 & Toàn vẹn dữ liệu & Kế hoạch và bài có phiên bản; khi hai người cùng sửa, hệ thống phát hiện xung đột và báo cho người đang sửa; có bản sao lưu để khôi phục. & Thử cập nhật đồng thời, thử khôi phục và đối chiếu dữ liệu trước/sau.\\\hline
+NFR-04 & Truy vết thao tác & Các thao tác quan trọng (đăng nhập, duyệt, đăng bài, khôi phục… ) được lưu kèm người làm, thời điểm, đối tượng và kết quả. & Thực hiện thao tác mẫu rồi kiểm tra nhật ký có đủ thông tin.\\\hline
+NFR-06 & Lịch đăng đáng tin & Lượt quá hạn, đang chạy hoặc chưa rõ kết quả không bị đăng lại ngoài quy tắc đã đặt; lỗi được ghi lại để xử lý. & Giả lập các tình huống quá hạn, hết thời gian chờ, lỗi mạng và kiểm tra không có bài đăng trùng.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\paragraph{Nhóm 2: Toàn vẹn, truy vết và độ tin cậy}
+\begin{table}[H]
+\centering
+\caption{Yêu cầu phi chức năng về toàn vẹn dữ liệu và độ tin cậy}\label{tab:4-4}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.130\linewidth}|>{\raggedright\arraybackslash}p{0.190\linewidth}|>{\raggedright\arraybackslash}p{0.330\linewidth}|>{\raggedright\arraybackslash}p{0.270\linewidth}|}
+\hline
+Mã & Yêu cầu & Đặc tả & Cách kiểm tra\\\hline
+NFR-05 & Dễ bảo trì & Tách phần nghiệp vụ khỏi phần kết nối dịch vụ ngoài (bộ kết nối); API có tài liệu rõ ràng; log đủ rõ để tìm lỗi. & Kiểm tra API có chạy đúng tài liệu không; xem log có đủ thông tin để tìm lỗi không.\\\hline
+NFR-07 & Tương thích nền tảng & Hệ thống tuân theo điều kiện quyền, loại tài khoản và API của Meta, Threads; Instagram cần link ảnh công khai. & Đối chiếu theo ma trận quyền, tài khoản, API ở Bảng \ref{tab:4-2}.\\\hline
+NFR-09 & Dễ kiểm thử & Có bộ test tự động cho phần nghiệp vụ; test tích hợp dùng mock để không tác động đến tài khoản mạng xã hội thật. & Chạy bằng Node.js test runner.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\paragraph{Nhóm 3: Bảo trì, tương thích và kiểm thử}
+\begin{table}[H]
+\centering
+\caption{Yêu cầu phi chức năng về bảo trì, tương thích và kiểm thử}\label{tab:4-5}
+\usebox{\reporttablebox}
+\end{table}
+
+\subsubsection{Yêu cầu dữ liệu}
+
+Phần này liệt kê những dữ liệu hệ thống cần lưu. Dự án hiện vận hành một workspace. Trong mô hình dữ liệu, kế hoạch đăng được lưu riêng với kết quả của từng lượt đăng. Cấu trúc bảng cụ thể nằm ở phần ERD trong Chương 5.
+
+1. \textbf{Dữ liệu người dùng và workspace.} Người dùng của hệ thống gồm Admin, Manager, Editor và Viewer.
+
+\begin{itemize}
+\item Thông tin workspace: tên, trạng thái, ngày tạo.
+\item Thông tin tài khoản người dùng: mã người dùng, tên hiển thị, email, mật khẩu (lưu dạng đã băm), vai trò, trạng thái (hoạt động hoặc bị khóa), ngày tạo.
+\item Thông tin phiên đăng nhập: thời điểm bắt đầu, thời điểm hết hạn, trạng thái thu hồi (dữ liệu kỹ thuật).\end{itemize}
+
+2. \textbf{Dữ liệu kênh và tài khoản mạng xã hội.} Một workspace có thể kết nối nhiều kênh.
+
+\begin{itemize}
+\item Thông tin kênh: nền tảng (Facebook, Instagram, Threads, website), tên Page hoặc tài khoản, trạng thái kết nối.
+\item Địa chỉ website, khóa API và mã Google Analytics.
+\item Thông tin liên kết OAuth: quyền đã được cấp, thời điểm kết nối, thời hạn token.
+\item Token được mã hóa khi lưu; không hiển thị lại cho người dùng.\end{itemize}
+
+3. \textbf{Dữ liệu chiến dịch.} Một chiến dịch có thể có nhiều bài đăng và nhiều quảng cáo.
+
+\begin{itemize}
+\item Thông tin chiến dịch: tên, mục tiêu, kênh, người phụ trách, thời gian bắt đầu và kết thúc, trạng thái.
+\item Bản mô tả của chiến dịch: nội dung bản mô tả và các phương án đề cương do AI gợi ý, phương án đã chọn.
+\item Thông tin quảng cáo nội bộ: tên quảng cáo, ngân sách ghi nhận, thời gian, ghi chú.\end{itemize}
+
+4. \textbf{Dữ liệu bài đăng và phê duyệt.} Một bài có nhiều phiên bản và có thể qua nhiều lượt duyệt.
+
+\begin{itemize}
+\item Thông tin bài nháp (PostDraft): nội dung, ảnh đính kèm, Page đích, lịch dự kiến, người soạn, phiên bản, trạng thái.
+\item Thông tin phê duyệt (ApprovalMessage): phiên bản được gửi duyệt, người duyệt, quyết định, lý do từ chối, thời điểm.
+\item Các phương án nội dung do AI gợi ý và phương án người dùng đã chọn.\end{itemize}
+
+5. \textbf{Dữ liệu kế hoạch và lượt đăng.} Kế hoạch và kết quả được lưu riêng.
+
+\begin{itemize}
+\item Kế hoạch đăng (PublishingPlan): bài và phiên bản được duyệt, kênh đích, thời điểm đăng, phiên bản kế hoạch, trạng thái.
+\item Lượt đăng (Delivery): kế hoạch liên quan, thời điểm chạy, kết quả (thành công, lỗi, chưa xác định), mã bài trả về từ nền tảng, thông báo lỗi.\end{itemize}
+
+6. \textbf{Dữ liệu tự động hóa.} Phân biệt cấu hình với từng lần chạy.
+
+\begin{itemize}
+\item Cấu hình workflow: tên, điều kiện kích hoạt, trạng thái bật/tắt.
+\item Lần chạy RPA (RpaRun): bài hoặc kế hoạch liên quan, thời điểm bắt đầu và kết thúc, trạng thái, kết quả, tệp ảnh hoặc CSV tạo ra, lỗi nếu có.
+\item Hàng đợi việc và email chờ gửi (dữ liệu kỹ thuật).\end{itemize}
+
+7. \textbf{Dữ liệu số liệu và phân tích.} Một lô số liệu có thể có nhiều lần phân tích.
+
+\begin{itemize}
+\item Lô số liệu (MetricBatch): Page, kỳ đo, múi giờ, nguồn nhập (form hoặc CSV), tối đa 30 bài.
+\item Số liệu từng bài: lượt tiếp cận, lượt tương tác, lượt thích, bình luận, chia sẻ… (những chỉ số mà người dùng nhập).
+\item Số lượt truy cập website: thời điểm đo, giá trị, nguồn Google Analytics.
+\item Chỉ tiêu và các lần kiểm tra: loại chỉ số, giá trị mục tiêu, lịch, kết quả, nhận xét của AI, bài bổ sung.
+\item Kết quả phân tích (AnalysisRun): các chỉ số đã tính, nhận xét của AI kèm căn cứ, trạng thái, thời điểm chạy.\end{itemize}
+
+8. \textbf{Dữ liệu tiếp thị nội bộ.} Dữ liệu do người dùng ghi nhận.
+
+\begin{itemize}
+\item Thông tin khách hàng: tên, thông tin liên hệ, phân loại, ghi chú.
+\item Thông tin hội thoại: khách hàng liên quan, nội dung ghi nhận, thời điểm, người ghi.
+\item Thông tin từ khóa: từ khóa, URL đích, kết quả kiểm tra, nguồn, thời điểm kiểm tra.
+\item Thông tin đối thủ: tên, kênh, ghi chú.
+\item Mỗi bản ghi cần ghi rõ là do người dùng nhập hay lấy từ kết nối ngoài.\end{itemize}
+
+9. \textbf{Dữ liệu lịch sử.} Phục vụ tra cứu và khôi phục.
+
+\begin{itemize}
+\item Nhật ký thao tác (audit): người làm, hành động, đối tượng, thời điểm, kết quả.
+\item Bản sao lưu workspace: thời điểm tạo, phiên bản, dữ liệu cần để khôi phục.
+\item Khi khôi phục chỉ lấy lại dữ liệu trong hệ thống, không tự lặp lại các việc đã tác động ra bên ngoài như đăng bài hay gửi email.\end{itemize}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\hline
+Nhóm dữ liệu & Đối tượng tiêu biểu & Nguyên tắc quản lý\\\hline
+Người dùng và kênh & Workspace, người dùng, vai trò, kênh, tài khoản & Gắn dữ liệu với workspace và quyền; có tên trong danh sách chưa có nghĩa là tài khoản đã kết nối.\\\hline
+Chiến dịch và đăng bài & Campaign, bản mô tả, quảng cáo, PostDraft, PublishingPlan, lượt đăng & Lưu bài soạn riêng với kế hoạch (theo phiên bản) và với kết quả từng lượt đăng.\\\hline
+AI và phân tích & Gợi ý AI, MetricBatch, AnalysisRun & Lưu ngữ cảnh, kỳ đo, nguồn, trạng thái và kết quả để người dùng kiểm tra lại.\\\hline
+Tự động hóa và lịch sử & RpaRun, ApprovalMessage, workflow, bản sao lưu, audit & Phân biệt cấu hình với lần chạy; lưu lịch sử để tra cứu; khi khôi phục không đăng lại bài hay gửi lại email.\\\hline
+Dữ liệu tiếp thị nội bộ & Khách hàng, hội thoại, từ khóa, đối thủ & Ghi rõ nguồn dữ liệu; không tạo số liệu hay tương tác ngoài khi không có nguồn.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các nhóm dữ liệu và nguyên tắc quản lý}\label{tab:4-6}
+\usebox{\reporttablebox}
+\end{table}
+
+\subsection{Kết chương}
+
+Chương này xác định bốn vai trò người dùng, các yêu cầu chức năng và yêu cầu phi chức năng cho dự án. Các yêu cầu tập trung vào tài khoản, nội dung, phê duyệt, lịch đăng, phân tích số liệu nhập vào và lưu lịch sử. Bài đăng theo lịch cần được người có quyền duyệt; AI chỉ hỗ trợ người dùng. Chương 5 dùng các yêu cầu này để phân tích quy trình và thiết kế hệ thống.
+
+\clearpage
+
+\section{PHÂN TÍCH VÀ THIẾT KẾ}
+
+Chương này phân tích luồng nghiệp vụ và trình bày thiết kế cho quy trình quản trị nội dung. Phần đầu mô hình hóa các luồng chính bằng BPMN và mô tả use case theo vai trò, điều kiện, luồng xử lý và ngoại lệ. Phần sau giải thích lựa chọn công nghệ, kiến trúc, dữ liệu, adapter nền tảng và giao diện. Các sơ đồ về Google Analytics, email tự động và một số tác vụ RPA được nhận diện là thiết kế mở rộng; Chương 6 sẽ đối chiếu riêng với chức năng đã hiện thực và kiểm thử.
+
+\subsection{Phân tích}
+
+\subsubsection{Mô hình hóa quy trình nghiệp vụ}
+
+Các quy trình được mô hình hóa bằng BPMN để phân tích vai trò và điểm bàn giao. Trong các hình, luồng kết nối và quản lý bài Facebook, phê duyệt nội dung và đăng bài phản ánh phạm vi chính của phần mềm. Luồng Google Analytics, email n8n và RPA là thiết kế mở rộng; các luồng này chưa được bật mặc định hoặc chưa có tích hợp thật. Chương 6 nêu rõ phần nào đã được kiểm tra.
+
+Trong các hình, mỗi làn ngang là một người hoặc một hệ thống tham gia. Hình chữ nhật là một việc cần làm, hình thoi là chỗ phải chọn một hướng đi. Vòng tròn viền mảnh là điểm bắt đầu, vòng tròn viền đậm là điểm kết thúc. Biểu tượng tờ giấy là dữ liệu được tạo ra và hình trụ là nơi lưu dữ liệu, ở đây là PostgreSQL.
+
+
+
+\paragraph{Kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
+
+Muốn quản lý bài trên Page, trước hết dự án phải được chủ Page cho phép. Hình \ref{fig:bpmn1} gồm hai phần: kết nối Page với hệ thống, sau đó xem, sửa hoặc xóa bài trên Page đó.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_1_ket_noi_page.png}
+
+\caption{Quy trình kết nối mạng xã hội (OAuth) và quản lý bài đăng trên Page}
+
+\label{fig:bpmn1}
+
+\end{figure}
+
+Các bước:
+\begin{enumerate}
+
+\item Người quản lý chọn mạng xã hội cần kết nối. Hệ thống mở trang đăng nhập của mạng xã hội đó.
+
+\item Người quản lý đăng nhập, chọn Page và quyết định có cấp quyền hay không. Nếu không đồng ý, quy trình dừng lại.
+
+\item Nếu đồng ý, mạng xã hội cấp một token. Token giống như chìa khóa, cho phép hệ thống truy cập Page trong phạm vi đã được cấp quyền.
+
+\item Hệ thống lưu token và thông tin Page. Nếu không nhận được token, hệ thống báo kết nối thất bại.
+
+\item Hệ thống gọi API để lấy danh sách bài, lưu lại và hiện lên màn hình.
+
+\item Nếu cần sửa hoặc xóa, người quản lý chọn bài và xác nhận. Hệ thống gửi yêu cầu này lên mạng xã hội.
+
+\item Nếu thành công, hệ thống cập nhật dữ liệu và ghi lịch sử. Nếu bị lỗi, hệ thống báo lỗi, gợi ý cách xử lý và bài được giữ nguyên.
+\end{enumerate}
+
+Cách đăng nhập ở bước 1 đến bước 3 gọi là OAuth. Người dùng nhập mật khẩu trên trang của mạng xã hội, vì vậy hệ thống không nhận và không lưu mật khẩu đó.
+
+Khi sửa hoặc xóa bài, hệ thống chờ mạng xã hội báo thành công rồi mới cập nhật dữ liệu của mình. Nếu làm ngược lại, có thể xảy ra trường hợp hệ thống ghi là đã xóa nhưng bài vẫn còn trên Page.
+
+
+
+\paragraph{Tạo chiến dịch với gợi ý của AI}
+
+Hình \ref{fig:bpmn2} mô tả cách người soạn tạo chiến dịch mới. Khi chưa có ý tưởng, họ có thể nhờ AI gợi ý.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_2_chien_dich.png}
+
+\caption{Quy trình tạo chiến dịch với gợi ý của AI}
+
+\label{fig:bpmn2}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người soạn nhập thông tin ban đầu của chiến dịch như mục tiêu, thời gian và ngân sách.
+
+\item Người soạn chọn có nhờ AI gợi ý hay không. Nếu không, họ tự viết tiếp.
+
+\item Nếu có, AI đọc thông tin đã nhập và viết ra các gợi ý. Người soạn chọn phương án phù hợp.
+
+\item Người soạn hoàn thiện nội dung và bấm Lưu.
+
+\item Hệ thống kiểm tra các ô bắt buộc đã nhập chưa và ngày kết thúc có trước ngày bắt đầu không.
+
+\item Nếu còn thiếu hoặc sai, người soạn sửa lại. Nếu đã đủ, hệ thống lưu chiến dịch vào PostgreSQL.
+\end{enumerate}
+
+AI chỉ đưa ra gợi ý, không tự lưu chiến dịch. Người soạn luôn là người đọc lại, sửa và quyết định nội dung cuối cùng. Việc dùng AI cũng không bắt buộc, nên khi AI không hoạt động, người soạn vẫn tạo được chiến dịch.
+
+Bước kiểm tra trước khi lưu chỉ phát hiện lỗi nhập liệu như bỏ trống hoặc sai ngày. Chiến dịch có hay và phù hợp hay không vẫn do con người đánh giá.
+
+
+
+\paragraph{Soạn bài với AI và gửi duyệt}
+
+Hình \ref{fig:bpmn3} mô tả quá trình soạn một bài viết, từ lúc có ý tưởng đến khi bài được lưu nháp hoặc gửi cho người duyệt.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_3_soan_bai.png}
+
+\caption{Quy trình soạn bài với AI và gửi duyệt}
+
+\label{fig:bpmn3}
+
+\end{figure}
+
+Các bước:
+\begin{enumerate}
+
+\item Người soạn chọn Page muốn đăng và nhập ý tưởng.
+
+\item Người soạn chọn tự viết hoặc nhờ AI gợi ý. Nếu nhờ AI, AI viết các phương án để người soạn chọn.
+
+\item Người soạn hoàn thiện bài và chọn giờ đăng.
+
+\item Nếu chưa muốn gửi duyệt, hệ thống lưu bài thành bản nháp để lần sau viết tiếp.
+
+\item Nếu gửi duyệt, hệ thống kiểm tra giờ đăng và kết nối với Page.
+
+\item Nếu giờ đăng đã qua hoặc Page mất kết nối, người soạn phải sửa lại. Nếu cả hai đều ổn, bài được lưu ở trạng thái chờ duyệt.
+\end{enumerate}
+
+Hệ thống kiểm tra giờ đăng và kết nối ngay lúc gửi duyệt để phát hiện lỗi sớm. Nếu không, người duyệt có thể mất công đọc một bài mà cuối cùng không đăng được.
+
+Bài gửi duyệt xong vẫn chưa có lịch đăng. Lịch chỉ được tạo khi người duyệt đồng ý, nhờ vậy bài chưa duyệt không thể tự động được đăng.
+
+
+
+\paragraph{Thiết kế mở rộng: tự động gửi email báo có bài chờ duyệt}
+
+Luồng dưới đây mô tả phương án dự kiến với n8n, SMTP và RPA. Workflow email hiện chưa được kích hoạt, nên sơ đồ không phải bằng chứng gửi email thật.
+
+
+Hình \ref{fig:bpmn4} mô tả cách hệ thống tự gửi email khi có bài chờ duyệt. Trong đó, n8n là công cụ sắp xếp và chạy các bước tự động, còn RPA là chương trình thao tác trên web thay cho người.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_4_email_bao_duyet.png}
+
+\caption{Quy trình tự động gửi email báo có bài chờ duyệt}
+
+\label{fig:bpmn4}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Khi có bài mới chờ duyệt, hệ thống tạo một thông báo cần gửi. Đến lượt quét, n8n thấy thông báo này và giao cho RPA đọc bài.
+
+\item RPA mở web như một người dùng bình thường và đọc nội dung bài. Nội dung này được lưu lại.
+
+\item n8n kiểm tra lại bài và người nhận, sau đó gửi email cho người duyệt.
+
+\item Nếu gửi được, người duyệt nhận email và mở đường dẫn để sang quy trình duyệt ở Hình \ref{fig:bpmn5}.
+
+\item Nếu gửi bị lỗi, hệ thống ghi lại lỗi và chờ người kiểm tra.
+\end{enumerate}
+
+Quy trình này bắt đầu bằng một sự kiện là có bài mới, không phải do người dùng bấm nút. Nhờ vậy, người duyệt được báo mà người soạn không cần nhắn riêng.
+
+Khi gửi lỗi, hệ thống không tự gửi lại. Lý do là có trường hợp email đã đi nhưng hệ thống không nhận được phản hồi, nếu gửi lại thì người duyệt sẽ nhận nhiều email giống nhau. RPA cũng chỉ được đọc bài, không được duyệt hay đăng bài.
+
+
+
+\paragraph{Duyệt, từ chối và gửi lại bài}
+
+Bài đăng theo lịch phải được duyệt trước. Riêng chức năng đăng ngay chỉ dành cho Admin và Manager. Họ có quyền duyệt nên chỉ cần xác nhận rồi đăng. Hình \ref{fig:bpmn5} mô tả cách người duyệt xử lý một bài và cách người soạn sửa bài khi bị từ chối.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_5_duyet_bai.png}
+
+\caption{Quy trình duyệt, từ chối và gửi lại bài}
+
+\label{fig:bpmn5}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người duyệt đọc bài rồi chọn duyệt hoặc từ chối. Nếu từ chối thì phải ghi lý do.
+
+\item Hệ thống đọc lại trạng thái bài trong database để xem bài còn chờ duyệt không.
+
+\item Nếu bài đã được người khác xử lý hoặc đã quá giờ đăng, quy trình dừng lại và quyết định không được lưu.
+
+\item Nếu bài còn chờ và được duyệt, hệ thống tạo lịch đăng. Bài chuyển sang quy trình ở Hình \ref{fig:bpmn6}.
+
+\item Nếu bài bị từ chối, hệ thống lưu lý do. Người soạn đọc lý do và sửa bài.
+
+\item Hệ thống lưu bản mới ở trạng thái chờ duyệt và bài được duyệt lại từ đầu.
+\end{enumerate}
+
+Bước 2 cần thiết vì từ lúc mở bài đến lúc bấm nút, bài có thể đã thay đổi. Ví dụ, lúc 9 giờ người duyệt thứ nhất mở bài ra đọc. Đến 9 giờ 3 phút, người duyệt thứ hai từ chối bài đó. Nếu hệ thống không kiểm tra lại, người thứ nhất vẫn có thể duyệt và bài vừa bị từ chối sẽ được lên lịch đăng.
+
+Bài đã sửa phải được duyệt lại từ đầu vì nội dung đã khác với bản người duyệt từng đọc.
+
+
+
+\paragraph{Tự động đăng bài và xử lý kết quả}
+
+Sau khi bài được duyệt, hệ thống tự đăng mà không cần người quản lý ngồi chờ đến giờ. Việc này do Publishing Worker thực hiện. Đây là chương trình chạy nền, tách riêng khỏi trang web. Hình \ref{fig:bpmn6} mô tả các bước.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_6_tu_dong_dang_bai.png}
+
+\caption{Quy trình tự động đăng bài và xử lý kết quả}
+
+\label{fig:bpmn6}
+
+\end{figure}
+
+Quy trình bắt đầu trong hai trường hợp:
+\begin{itemize}
+
+\item Đến giờ đã hẹn của bài.
+
+\item Có bài bổ sung vừa được duyệt từ quy trình ở Hình \ref{fig:bpmn7}.
+\end{itemize}
+
+Các bước:
+\begin{enumerate}
+
+\item Publishing Worker tìm bài cần đăng. Nếu không có bài, quy trình kết thúc.
+
+\item Nếu có bài, hệ thống đổi trạng thái bài sang ``Đang đăng'' và lưu vào PostgreSQL. Hệ thống cũng xem bài có trễ quá hai phút so với giờ hẹn không.
+
+\item Nếu trễ quá hai phút, lượt đăng bị hủy. Nếu còn kịp, Publishing Worker gửi bài lên mạng xã hội hoặc trang web.
+
+\item Nơi nhận bài đăng bài và trả kết quả về.
+
+\item Nếu thành công, hệ thống lưu mã bài. Nếu bị lỗi, hệ thống ghi lý do.
+
+\item Hệ thống cập nhật trạng thái bài và lưu lịch sử.
+\end{enumerate}
+
+Trạng thái ``Đang đăng'' giúp tránh đăng trùng. Khi có hai worker cùng chạy, worker đến sau thấy bài đang được xử lý và bỏ qua. Nếu không lưu trạng thái này, cả hai có thể cùng đăng một bài và bài sẽ hiện hai lần trên Page.
+
+Bài trễ quá hai phút bị hủy thay vì đăng muộn, vì nội dung có thể không còn phù hợp với thời điểm đó, ví dụ bài thông báo giờ bắt đầu khuyến mãi.
+
+Hình chỉ vẽ hai kết quả chính là thành công và lỗi. Trong thực tế còn trường hợp mất mạng giữa chừng và không rõ bài đã lên chưa. Khi đó hệ thống không tự đăng lại mà chờ người quản lý kiểm tra, để tránh đăng trùng.
+
+
+
+\paragraph{Thiết kế mở rộng: theo dõi chỉ tiêu và đề xuất bài bổ sung}
+
+Luồng dưới đây là phương án thiết kế với Google Analytics. Phần mềm hiện chưa kết nối Google Analytics hoặc tự tạo bài bổ sung theo chỉ tiêu.
+
+
+Hình \ref{fig:bpmn7} mô tả cách hệ thống theo dõi số liệu và chuẩn bị thêm bài khi chưa đạt chỉ tiêu. Chỉ tiêu là con số do người quản lý đặt trước, ví dụ 1.000 lượt truy cập mỗi ngày.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\linewidth,keepaspectratio]{figures/bpmn_7_so_lieu_ai_viet_bai.png}
+
+\caption{Quy trình theo dõi số liệu, AI nhận xét và viết bài bổ sung}
+
+\label{fig:bpmn7}
+
+\end{figure}
+
+Số liệu đến từ hai nguồn:
+\begin{itemize}
+
+\item Traffic, tức số lượt truy cập website, được lấy từ Google Analytics mỗi khi đến lượt kiểm tra.
+
+\item Số liệu của Page do người quản lý nhập vào hệ thống.
+\end{itemize}
+
+Các bước:
+\begin{enumerate}
+
+\item Hệ thống nhận số liệu từ một trong hai nguồn trên, lưu lại và tính ra chỉ số.
+
+\item AI đọc các chỉ số đã tính và viết nhận xét. Hệ thống lưu nhận xét này.
+
+\item Hệ thống so chỉ số với chỉ tiêu.
+
+\item Nếu đã đạt, quy trình dừng lại và chỉ lưu báo cáo.
+
+\item Nếu chưa đạt, AI chọn chủ đề và viết một bài bổ sung. Hệ thống lưu bài ở trạng thái chờ duyệt.
+
+\item Người quản lý đọc nhận xét và bài AI viết, sau đó duyệt hoặc từ chối.
+
+\item Nếu được duyệt, bài vào hàng chờ đăng và chuyển sang quy trình ở Hình \ref{fig:bpmn6}. Nếu bị từ chối, bài không được đăng.
+\end{enumerate}
+
+Việc có cần thêm bài hay không được quyết định bằng phép so sánh, không dựa vào nhận xét của AI. Ví dụ chỉ tiêu là 1.000 lượt truy cập mà hiện chỉ có 700 thì chưa đạt. Cách này cho kết quả rõ ràng và dễ kiểm tra lại.
+
+Quy trình chia việc như sau:
+\begin{itemize}
+
+\item Dự án tính chỉ số và so sánh con số.
+
+\item AI viết nhận xét và viết bài.
+
+\item Người quản lý đánh giá nội dung có dùng được không.
+ AI có thể viết sai hoặc viết không phù hợp, vì vậy bài do AI viết không được đăng thẳng mà phải qua người quản lý. Nhận xét của AI chỉ để tham khảo khi đọc số liệu.\end{itemize}
+
+
+
+\paragraph{Thiết kế mở rộng: RPA chụp ảnh và xuất tệp CSV}
+
+Sơ đồ mô tả tác vụ dự kiến khi worker RPA được cấu hình. Repository có mã cho một số thao tác Playwright, nhưng quy trình này không chạy mặc định.
+
+
+Người quản lý thường cần ảnh màn hình hoặc tệp số liệu để đưa vào báo cáo. Hình \ref{fig:bpmn8} mô tả cách RPA làm thay việc này.
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{figures/bpmn_8_rpa_anh_csv.png}
+
+\caption{Quy trình RPA chụp ảnh và xuất tệp CSV}
+
+\label{fig:bpmn8}
+
+\end{figure}
+
+
+
+Các bước:
+\begin{enumerate}
+
+\item Người quản lý chọn chụp ảnh hoặc xuất tệp CSV.
+
+\item Dự án giao việc cho RPA.
+
+\item RPA tự mở web rồi chụp ảnh màn hình hoặc tải tệp CSV.
+
+\item Hệ thống kiểm tra đã có tệp chưa.
+
+\item Nếu có, hệ thống lưu tệp để người quản lý xem và tải về.
+
+\item Nếu chưa có, người quản lý xem lý do lỗi.
+\end{enumerate}
+
+RPA làm việc trên giao diện giống như người dùng, nên có thể lỗi khi mạng chậm hoặc nút bấm bị đổi chỗ. Vì vậy hệ thống không xem việc chạy xong là thành công, mà phải kiểm tra có tệp thật hay không.
+
+RPA trong quy trình này chỉ đọc và lấy dữ liệu, không sửa số liệu của hệ thống. Nếu chạy lỗi, dữ liệu gốc vẫn được giữ nguyên.
+
+
+
+\subsubsection{Mô hình hóa tương tác}
+
+Phần này mô tả cách người dùng và các hệ thống bên ngoài làm việc với hệ thống bằng sơ đồ use case và bảng đặc tả. Hệ thống có bốn vai trò. Các hình dùng những tên tác nhân sau:
+
+\textbf{Người dùng (mọi vai trò):} cả bốn vai trò; đăng nhập, xem lịch và báo cáo.
+
+\textbf{Người soạn nội dung (Admin/Manager/Editor):} sửa dữ liệu và soạn bài.
+
+\textbf{Người quản lý (Admin/Manager):} duyệt, đăng bài, nhập số liệu và theo dõi tự động hóa.
+
+\textbf{Quản trị viên (Admin):} quản lý thành viên và cấu hình.
+
+\textbf{Hệ thống bên ngoài} (vẽ bằng hình chữ nhật): mạng xã hội, Gemini, Google Analytics, n8n, RPA Worker, Publishing Worker và máy chủ email. Đây là các chương trình hoặc dịch vụ làm việc với hệ thống, không phải người dùng.
+
+Người soạn được nhờ AI gợi ý theo hạn mức. Chỉ Admin và Manager được nhờ AI phân tích số liệu.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_13.png}
+\caption{Use case tổng quan hệ thống}\label{fig:legacy13}
+\end{figure}
+
+Hình \ref{fig:legacy13} gom các chức năng thành từng nhóm, mỗi nhóm có ghi mã use case. Mũi tên tam giác rỗng giữa các tác nhân nghĩa là vai trò ở dưới làm được mọi việc của vai trò ở trên. Ví dụ, người quản lý làm được mọi việc của người soạn nội dung. Người xem (Viewer) thuộc nhóm người dùng chung, chỉ được xem. Phần xem lịch, xem bài trên Page và xem hội thoại của người xem được vẽ ở các hình chi tiết. Nét đứt ghi include là bước luôn phải làm, nét đứt ghi extend là phần làm thêm khi cần, ví dụ nhờ AI gợi ý khi soạn bài.
+
+\paragraph{Tài khoản, phân quyền và lịch sử}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_14.png}
+\caption{Use case tài khoản, phân quyền và lịch sử}\label{fig:legacy14}
+\end{figure}
+
+Mọi người dùng, gồm cả Admin và Manager, đều đăng nhập (UC01) và xem lịch sử (UC25). Chỉ Admin quản lý thành viên (UC02). Với UC25, Admin và Manager được xem bản sao lưu, nhưng chỉ Admin mới được khôi phục, và trước khi khôi phục hệ thống luôn kiểm tra phiên bản hiện tại của workspace.
+
+Khôi phục bản sao lưu là phần mở rộng của xem bản sao lưu, vì Admin phải xem rồi mới chọn bản cần khôi phục.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC01 – Đăng nhập và quản lý phiên\\\hline
+Đối tượng & Admin, Manager, Editor, Viewer\\\hline
+Mô tả & Người dùng đăng nhập để vào workspace với đúng quyền của mình, và đăng xuất khi dùng xong.\\\hline
+Điều kiện kích hoạt & Người dùng mở Web App và chọn đăng nhập.\\\hline
+Tiền điều kiện & Người dùng có tài khoản đang hoạt động; máy chủ và cơ sở dữ liệu đang chạy bình thường.\\\hline
+Hậu điều kiện & Người dùng vào được workspace theo đúng vai trò. Khi đăng xuất, phiên đăng nhập bị hủy.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập email và mật khẩu. 2. Hệ thống kiểm tra thông tin đăng nhập và trạng thái tài khoản. 3. Hệ thống tạo phiên đăng nhập và xác định vai trò của người dùng. 4. Hệ thống hiển thị workspace với các chức năng đúng quyền.\\\hline
+Luồng tương tác thay thế & Tại bước 4: 4.1. Người dùng chọn đăng xuất. 4.2. Hệ thống hủy phiên và quay về trang đăng nhập. Khi đang dùng: nếu phiên hết hạn, hệ thống yêu cầu đăng nhập lại. Người dùng cần kiểm tra lại phần đang sửa dở trước khi gửi lại.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 2: Sai email, mật khẩu hoặc tài khoản bị khóa, hệ thống báo lỗi và không cho đăng nhập. Tại bước 2: Cơ sở dữ liệu không hoạt động, hệ thống báo lỗi, không dùng dữ liệu mẫu để cho đăng nhập.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC01 Đăng nhập và quản lý phiên}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC01 Đăng nhập và quản lý phiên}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC02 – Quản lý thành viên và phân quyền\\\hline
+Đối tượng & Admin\\\hline
+Mô tả & Admin thêm thành viên, đổi vai trò, khóa tài khoản hoặc đặt lại mật khẩu cho thành viên.\\\hline
+Điều kiện kích hoạt & Admin mở mục Thành viên và phân quyền.\\\hline
+Tiền điều kiện & Admin đã đăng nhập. Với thao tác nhạy cảm, Admin xác nhận thêm theo yêu cầu của hệ thống.\\\hline
+Hậu điều kiện & Thông tin thành viên được lưu. Phiên đăng nhập cũ của thành viên bị hủy khi đổi quyền, đổi mật khẩu hoặc bị khóa.\\\hline
+Luồng tương tác chính & 1. Admin xem danh sách thành viên. 2. Admin chọn thêm mới hoặc sửa một thành viên. 3. Admin nhập thông tin và chọn vai trò. 4. Hệ thống kiểm tra quyền, email và quy tắc phải còn ít nhất một Admin hoạt động. 5. Hệ thống lưu thay đổi và thông báo kết quả.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Admin chọn khóa thành viên thay vì xóa, để giữ lại lịch sử. Tại bước 2: Người dùng tự đổi mật khẩu của mình ở mục tài khoản cá nhân.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Email bị trùng hoặc dữ liệu không hợp lệ, hệ thống yêu cầu sửa lại. Tại bước 4: Thao tác làm mất Admin hoạt động cuối cùng, hệ thống từ chối.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC02 Quản lý thành viên và phân quyền}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC02 Quản lý thành viên và phân quyền}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC25 – Xem lịch sử và khôi phục bản sao lưu\\\hline
+Đối tượng & Mọi người dùng (xem lịch sử); Admin, Manager (xem bản sao lưu); Admin (khôi phục)\\\hline
+Mô tả & Xem lịch sử thao tác, xem các bản sao lưu của workspace và khôi phục dữ liệu khi cần.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Lịch sử hoạt động. Admin chọn bản sao lưu cần khôi phục.\\\hline
+Tiền điều kiện & Người dùng có quyền phù hợp; bản sao lưu đã tồn tại; hệ thống đã tải phiên bản hiện tại của workspace.\\\hline
+Hậu điều kiện & Lịch sử được hiển thị. Việc khôi phục được thực hiện có kiểm soát và được ghi vào lịch sử.\\\hline
+Luồng tương tác chính & 1. Người dùng xem lịch sử theo thời gian. 2. Admin hoặc Manager mở danh sách bản sao lưu. 3. Admin chọn một bản sao lưu và xác nhận khôi phục. 4. Hệ thống kiểm tra quyền và phiên bản hiện tại. 5. Hệ thống khôi phục workspace và ghi vào lịch sử.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Admin hủy xác nhận, dữ liệu hiện tại được giữ nguyên.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Dữ liệu đã bị người khác thay đổi (khác phiên bản), hệ thống yêu cầu tải lại trước khi khôi phục. Tại bước 5: Khôi phục chỉ lấy lại dữ liệu trong hệ thống, không tự đăng lại bài hay gửi lại email đã phát sinh.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC25 Xem lịch sử và khôi phục bản sao lưu}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC25 Xem lịch sử và khôi phục bản sao lưu}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Kênh, tài khoản và bài trên nền tảng}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_15.png}
+\caption{Use case kênh, tài khoản và bài trên nền tảng}\label{fig:legacy15}
+\end{figure}
+
+Người quản lý quản lý danh mục kênh nội bộ (UC03) và liên kết tài khoản với nền tảng (UC04). Mọi người dùng đều xem được bài trên Page (UC14). Việc sửa hoặc xóa bài là phần mở rộng của UC14 và chỉ dành cho người quản lý. UC04 và UC14 đều làm việc với nền tảng mạng xã hội bên ngoài.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC03 – Quản lý danh mục kênh và tài khoản nội bộ\\\hline
+Đối tượng & Admin, Manager\\\hline
+Mô tả & Ghi lại tên kênh, nền tảng, đường dẫn và người phụ trách để dễ quản lý. Đây chỉ là danh sách nội bộ.\\\hline
+Điều kiện kích hoạt & Người quản lý mở mục Quản lý kênh hoặc Cài đặt tài khoản.\\\hline
+Tiền điều kiện & Người quản lý đã đăng nhập và có quyền sửa danh mục; workspace đã tải xong.\\\hline
+Hậu điều kiện & Danh mục nội bộ được cập nhật. Việc này không tạo ra quyền kết nối với mạng xã hội.\\\hline
+Luồng tương tác chính & 1. Người quản lý xem và lọc danh mục. 2. Người quản lý chọn thêm, sửa hoặc xóa một mục. 3. Người quản lý nhập thông tin và xác nhận. 4. Hệ thống kiểm tra dữ liệu và phiên bản. 5. Hệ thống lưu danh mục và cập nhật danh sách.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Nếu cần kết nối thật với mạng xã hội, người quản lý chuyển sang UC04.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Dữ liệu đã bị thay đổi ở nơi khác, hệ thống yêu cầu tải lại. Tại bước 4: Hệ thống không cho dùng form danh mục để tạo ra tài khoản đã liên kết giả hoặc để lưu token.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC03 Quản lý danh mục kênh và tài khoản nội bộ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC03 Quản lý danh mục kênh và tài khoản nội bộ}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC04 – Liên kết tài khoản mạng xã hội\\\hline
+Đối tượng & Admin, Manager; nền tảng mạng xã hội\\\hline
+Mô tả & Xác minh người dùng có quyền với Page hoặc tài khoản mạng xã hội thông qua đăng nhập OAuth của nền tảng.\\\hline
+Điều kiện kích hoạt & Người quản lý chọn liên kết ở màn hình Liên kết tài khoản.\\\hline
+Tiền điều kiện & Ứng dụng trên nền tảng và địa chỉ callback đã được cấu hình; người dùng có quyền với Page hoặc tài khoản cần liên kết.\\\hline
+Hậu điều kiện & Tài khoản đã xác minh xuất hiện trong danh sách nơi có thể đăng bài. Token được giữ ở máy chủ, không đưa ra giao diện.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn nền tảng và bắt đầu kết nối. 2. Hệ thống tạo mã xác nhận rồi chuyển người dùng sang trang của nền tảng. 3. Người dùng đăng nhập và đồng ý các quyền được xin. 4. Máy chủ kiểm tra mã xác nhận, nhận token và lấy thông tin tài khoản. 5. Hệ thống lưu kết nối và hiển thị tên thật cùng các việc được phép làm.\\\hline
+Luồng tương tác thay thế & Tại bước 1: Với website, người quản lý nhập địa chỉ và khóa API thay cho đăng nhập OAuth.
+
+Tại bước 3: Nếu từ chối cấp quyền, hệ thống quay lại màn hình kết nối. Khi token hoặc quyền hết hiệu lực, người quản lý kết nối lại.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 1: Thiếu cấu hình của ứng dụng nền tảng, hệ thống không cho bắt đầu kết nối. Tại bước 4: Mã xác nhận sai hoặc thiếu quyền, hệ thống từ chối và báo lỗi.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC04 Liên kết tài khoản mạng xã hội}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC04 Liên kết tài khoản mạng xã hội}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC14 – Quản lý bài Facebook Page trên nền tảng\\\hline
+Đối tượng & Mọi vai trò (xem); Admin, Manager (sửa, xóa)\\\hline
+Mô tả & Đọc các bài đã đăng thật trên Facebook Page, xem chi tiết, và sửa hoặc xóa bài khi nền tảng cho phép.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Bài trên nền tảng.\\\hline
+Tiền điều kiện & Page đã được xác minh; nền tảng hỗ trợ thao tác mà người dùng yêu cầu.\\\hline
+Hậu điều kiện & Danh sách bài khớp với dữ liệu trên Facebook. Thao tác sửa hoặc xóa có kết quả rõ ràng.\\\hline
+Luồng tương tác chính & 1. Người dùng chọn Page và tải các bài đã đăng. 2. Người dùng chuyển qua các trang tiếp theo của danh sách. 3. Người dùng mở một bài để xem nội dung. 4. Người quản lý sửa nội dung chữ hoặc xác nhận xóa bài (nếu được phép). 5. Hệ thống gửi yêu cầu qua máy chủ rồi tải lại danh sách.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Khi mở từ lịch nội dung, người dùng chỉ xem trước bài.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 1: Hệ thống không tạo bản ghi giả trong workspace để thay cho dữ liệu đọc từ Facebook. Tại bước 5: Facebook từ chối hoặc thiếu quyền, hệ thống báo lỗi.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC14 Quản lý bài Facebook Page trên nền tảng}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC14 Quản lý bài Facebook Page trên nền tảng}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Chiến dịch, quảng cáo và AI đề cương}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_16.png}
+\caption{Use case chiến dịch, quảng cáo và AI đề cương}\label{fig:legacy16}
+\end{figure}
+
+Người soạn nội dung quản lý chiến dịch (UC05) và quảng cáo (UC07). Gợi ý đề cương bằng AI (UC06) là phần mở rộng của UC05: người dùng có thể dùng hoặc không, và Gemini chỉ đưa ra phương án để người dùng chọn.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC05 – Quản lý chiến dịch\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Tạo và theo dõi chiến dịch theo kênh, người phụ trách, thời gian và trạng thái.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Quản lý chiến dịch.\\\hline
+Tiền điều kiện & Người dùng có quyền sửa dữ liệu; workspace đã tải xong.\\\hline
+Hậu điều kiện & Chiến dịch được lưu và hiển thị trong danh sách.\\\hline
+Luồng tương tác chính & 1. Người dùng xem danh sách và lọc theo trạng thái. 2. Người dùng chọn tạo mới hoặc sửa một chiến dịch. 3. Người dùng nhập tên, kênh chính, người phụ trách, ngày bắt đầu, ngày kết thúc và trạng thái. 4. Hệ thống kiểm tra dữ liệu bắt buộc và ngày kết thúc không được trước ngày bắt đầu. 5. Người dùng xác nhận lưu; hệ thống cập nhật danh sách.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Người dùng tạm dừng hoặc hoàn thành chiến dịch bằng cách đổi trạng thái. Tại bước 3: Người dùng có thể nhờ AI gợi ý đề cương (UC06).\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Thiếu tên hoặc ngày không hợp lệ, hệ thống không lưu và báo lỗi. Tại bước 5: Dữ liệu đã bị đổi ở phiên khác, hệ thống yêu cầu tải lại rồi mới tiếp tục.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC05 Quản lý chiến dịch}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC05 Quản lý chiến dịch}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC06 – Gợi ý đề cương chiến dịch bằng AI\\\hline
+Đối tượng & Admin, Manager, Editor; Gemini\\\hline
+Mô tả & AI gợi ý tên hoặc chủ đề, thông điệp và khoảng ba ý tưởng bài viết từ mô tả của người dùng.\\\hline
+Điều kiện kích hoạt & Người dùng chọn Gợi ý bằng AI trong form chiến dịch.\\\hline
+Tiền điều kiện & Gemini đã được cấu hình; người dùng có quyền dùng AI và còn hạn mức; đã nhập mục tiêu và bối cảnh.\\\hline
+Hậu điều kiện & Các phương án được hiển thị để người dùng chọn. Chỉ nội dung người dùng xác nhận mới được đưa vào chiến dịch.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập mục tiêu, sản phẩm hoặc dịch vụ, đối tượng và thông điệp mong muốn. 2. Người dùng xem trước dữ liệu sẽ gửi cho AI rồi gửi yêu cầu. 3. Máy chủ kiểm tra dữ liệu, quyền và hạn mức rồi gọi Gemini. 4. Hệ thống hiển thị đề cương và các ý tưởng bài đăng đã được kiểm tra cấu trúc. 5. Người dùng chọn, sửa và xác nhận lưu chiến dịch.\\\hline
+Luồng tương tác thay thế & Tại bước 5: Người dùng bỏ kết quả của AI và tiếp tục soạn thủ công. Tại bước 5: Người dùng sửa mô tả và yêu cầu AI gợi ý lại, nếu còn hạn mức.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: AI bị lỗi hoặc chưa cấu hình, hệ thống báo rõ và giữ nguyên nội dung form đang có. Hệ thống không tự đổi trạng thái hay lịch của chiến dịch theo kết quả AI.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC06 Gợi ý đề cương chiến dịch bằng AI}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC06 Gợi ý đề cương chiến dịch bằng AI}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC07 – Quản lý quảng cáo\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Ghi lại thông tin quảng cáo liên quan đến chiến dịch để theo dõi nội bộ.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Quản lý quảng cáo.\\\hline
+Tiền điều kiện & Người dùng có quyền sửa; chiến dịch liên quan đã được tạo nếu cần gắn vào.\\\hline
+Hậu điều kiện & Thông tin quảng cáo được lưu. Hệ thống không tạo hay điều khiển quảng cáo trên Meta Ads.\\\hline
+Luồng tương tác chính & 1. Người dùng xem danh sách quảng cáo. 2. Người dùng chọn tạo mới hoặc sửa một quảng cáo. 3. Người dùng nhập tên, nền tảng, chiến dịch liên quan và trạng thái. 4. Hệ thống kiểm tra dữ liệu và lưu. 5. Hệ thống hiển thị số liệu đã ghi nhận để theo dõi.\\\hline
+Luồng tương tác thay thế & Tại bước 1: Người dùng lọc quảng cáo theo trạng thái hoặc chọn chiến dịch khác.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Dữ liệu là số âm hoặc sai định dạng, hệ thống yêu cầu sửa. Tại bước 5: Nếu thiếu nguồn số liệu, hệ thống không tự suy ra doanh thu hay hiệu quả quảng cáo.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC07 Quản lý quảng cáo}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC07 Quản lý quảng cáo}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Soạn bài, gửi duyệt và AI nội dung}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_17.png}
+\caption{Use case soạn bài, gửi duyệt và AI nội dung}\label{fig:legacy17}
+\end{figure}
+
+Người soạn nội dung soạn bài và gửi duyệt (UC08). Gợi ý nội dung bằng AI (UC09) là phần mở rộng của UC08. Kết quả AI đi vào vùng soạn để người dùng sửa, chưa phải bài đã duyệt hay đã đăng.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC08 – Soạn bài và gửi duyệt\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Soạn nội dung bài, chọn Page, rồi lưu nháp hoặc gửi đi chờ duyệt.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Soạn bài, hoặc mở lại một bản soạn còn được phép sửa.\\\hline
+Tiền điều kiện & Nếu gửi duyệt thì cần có Page đã được xác minh; người dùng có quyền tương ứng.\\\hline
+Hậu điều kiện & Bản nháp được lưu, hoặc kế hoạch chờ duyệt được tạo. Kế hoạch chờ duyệt chưa tạo lượt đăng nào.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập tên, nội dung, chọn Page và thêm ảnh nếu cần. 2. Người dùng chọn chiến dịch liên quan và giờ đăng. 3. Người dùng lưu nháp hoặc bấm Gửi duyệt. 4. Máy chủ kiểm tra quyền, nơi đăng, dữ liệu và thời gian. 5. Hệ thống lưu kế hoạch chờ duyệt, ghi lịch sử và tạo thông báo cho người duyệt.\\\hline
+Luồng tương tác thay thế & Tại bước 1: Người dùng có thể thêm các nội dung nối tiếp (ví dụ bình luận đăng kèm). Nền tảng nào không hỗ trợ thì phần này chỉ lưu ở bản soạn. Tại bước 2: Editor phải chọn giờ đăng đủ xa, tối thiểu một giờ theo quy tắc hiện tại, thì mới gửi duyệt được.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Page chưa liên kết hoặc giờ đăng không hợp lệ, hệ thống không cho gửi duyệt. Tại bước 5: Lỗi khi lưu hoặc dữ liệu đã bị đổi ở phiên khác, hệ thống báo lỗi.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC08 Soạn bài và gửi duyệt}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC08 Soạn bài và gửi duyệt}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC09 – Gợi ý nội dung bài viết bằng AI\\\hline
+Đối tượng & Admin, Manager, Editor; Gemini\\\hline
+Mô tả & AI gợi ý tối đa ba phương án nội dung bài viết bằng tiếng Việt, kèm lời kêu gọi hành động và hashtag, dựa trên mô tả của người dùng.\\\hline
+Điều kiện kích hoạt & Người dùng chọn Gợi ý bằng AI trong màn hình Soạn bài.\\\hline
+Tiền điều kiện & Gemini đã được cấu hình và người dùng còn hạn mức; đã chọn một Page làm bối cảnh cho lần gợi ý.\\\hline
+Hậu điều kiện & Phương án được chọn nằm trong vùng soạn để người dùng sửa. Hệ thống chưa tự lưu, gửi duyệt hay đăng bài.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập chủ đề, thông tin sản phẩm, đối tượng và giọng văn. 2. Người dùng kiểm tra bối cảnh Page và chiến dịch sẽ gửi cho AI. 3. Máy chủ kiểm tra dữ liệu rồi gọi Gemini. 4. Hệ thống hiển thị tối đa ba phương án đã được kiểm tra cấu trúc. 5. Người dùng chọn và sửa nội dung, sau đó thực hiện tiếp UC08.\\\hline
+Luồng tương tác thay thế & Tại bước 4: Người dùng bỏ kết quả và tự viết tiếp. Tại bước 4: Nếu cần nội dung riêng cho Page khác, người dùng đổi Page và yêu cầu một lần gợi ý khác.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Thiếu dữ liệu đầu vào, dữ liệu quá dài, hết hạn mức hoặc AI lỗi, hệ thống báo rõ cho người dùng. Tại bước 5: Nội dung AI có thể sai thông tin, người dùng phải tự kiểm tra trước khi xác nhận.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC09 Gợi ý nội dung bài viết bằng AI}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC09 Gợi ý nội dung bài viết bằng AI}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Duyệt bài, lịch đăng và thực thi}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_18.png}
+\caption{Use case duyệt bài, lịch đăng và thực thi}\label{fig:legacy18}
+\end{figure}
+
+Người quản lý duyệt hoặc từ chối bài (UC10) và đăng ngay có xác nhận (UC13). Mọi người dùng xem lịch (UC11); việc hủy lượt còn chờ là phần mở rộng của UC11 và chỉ dành cho người quản lý. Việc đăng theo lịch (UC12) do Publishing Worker thực hiện, không phải người dùng; worker luôn bắt đầu bằng việc nhận các lượt đăng đã đến hạn và hợp lệ. UC12 và UC13 đều gọi đến nền tảng đăng bài.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC10 – Duyệt hoặc từ chối bài viết\\\hline
+Đối tượng & Admin, Manager\\\hline
+Mô tả & Xem bài đang chờ duyệt, rồi cho phép lên lịch đăng hoặc từ chối kèm lý do.\\\hline
+Điều kiện kích hoạt & Người quản lý mở Bảng duyệt, hoặc bấm vào liên kết trong email.\\\hline
+Tiền điều kiện & Người quản lý đã đăng nhập đúng vai trò; bài vẫn đang chờ duyệt, chưa quá giờ đăng và phiên bản còn hiệu lực.\\\hline
+Hậu điều kiện & Nếu duyệt: bài chuyển sang trạng thái đã lên lịch và các lượt đăng được tạo. Nếu từ chối: bài chuyển sang bị từ chối và không có lượt đăng nào.\\\hline
+Luồng tương tác chính & 1. Người quản lý mở bài, đọc nội dung, nơi đăng, thời gian và lịch sử. 2. Người quản lý chọn Duyệt hoặc Từ chối. 3. Nếu từ chối, người quản lý nhập lý do. 4. Máy chủ kiểm tra lại quyền, trạng thái và phiên bản của bài. 5. Hệ thống lưu quyết định và hiển thị trạng thái mới.\\\hline
+Luồng tương tác thay thế & Tại bước 1: Editor sửa bài bị từ chối rồi gửi lại với giờ đăng trong tương lai. Bài phải được duyệt lại từ đầu. Tại bước 1: Bài chờ duyệt mà đã quá giờ đăng thì bị hệ thống hủy, không còn duyệt được nữa.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Bài đã đổi phiên bản hoặc không còn ở trạng thái chờ duyệt, hệ thống yêu cầu tải lại. Tại bước 4: Thiếu lý do từ chối hoặc không đủ quyền, hệ thống từ chối thao tác.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC10 Duyệt hoặc từ chối bài viết}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC10 Duyệt hoặc từ chối bài viết}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC11 – Xem và quản lý lịch nội dung\\\hline
+Đối tượng & Mọi vai trò (xem); Admin, Manager (thay đổi lịch)\\\hline
+Mô tả & Xem các kế hoạch đăng trong workspace và các bài đã đăng trên Page theo từng kỳ; người quản lý có thể hủy các lượt đăng chưa chạy.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Lịch nội dung và chọn xem theo ngày, tuần hoặc tháng.\\\hline
+Tiền điều kiện & Người dùng đã đăng nhập; các nguồn dữ liệu có trạng thái kết nối rõ ràng.\\\hline
+Hậu điều kiện & Lịch hiển thị đủ nguồn và trạng thái. Thao tác hủy hợp lệ được lưu vào lịch sử.\\\hline
+Luồng tương tác chính & 1. Người dùng chọn kỳ xem và tài khoản. 2. Hệ thống tải kế hoạch và bài đã đăng của Page theo kỳ, tải thêm từng trang nếu cần. 3. Hệ thống loại bỏ bài trùng theo mã bài của nền tảng và quy đổi thời gian theo múi giờ. 4. Người quản lý chọn hủy một lượt đang chờ và xác nhận. 5. Hệ thống cập nhật lịch và hiển thị kết quả.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Với bài thật trên Page, người dùng chỉ xem trước; việc sửa hoặc xóa làm ở mục Bài trên nền tảng (UC14). Tại bước 2: Lượt đang chờ mà quá giờ đăng hai phút sẽ tự bị hủy. Kế hoạch lặp lại vẫn còn các lượt trong tương lai thì vẫn giữ nguyên.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Hệ thống không cho hủy lượt đang chạy, đã đăng, lỗi hoặc chưa rõ kết quả. Tại bước 2: Một nguồn dữ liệu tải lỗi, hệ thống báo rõ, không hiển thị như lịch trống đã đồng bộ.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC11 Xem và quản lý lịch nội dung}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC11 Xem và quản lý lịch nội dung}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC12 – Thực hiện đăng bài theo lịch\\\hline
+Đối tượng & Publishing Worker; nền tảng đăng bài (Facebook, Instagram, Threads, website)\\\hline
+Mô tả & Worker lấy các lượt đăng đã đến giờ và đã được duyệt, đăng lên Facebook, Instagram, Threads hoặc website và ghi lại kết quả.\\\hline
+Điều kiện kích hoạt & Đến giờ thực hiện của một lượt đăng đang chờ.\\\hline
+Tiền điều kiện & Worker đã được bật chủ động và đang chạy; cơ sở dữ liệu sẵn sàng; nơi đăng là Facebook, Instagram, Threads hoặc website.\\\hline
+Hậu điều kiện & Mỗi lượt có một kết quả: đã đăng, lỗi hoặc chưa rõ. Khi mất mạng, hệ thống có thể không biết chắc bài đã lên hay chưa.\\\hline
+Luồng tương tác chính & 1. Worker tìm và khóa một lượt đủ điều kiện, thuộc phiên bản bài hiện tại. 2. Worker chuyển lượt sang trạng thái đang chạy, sau đó kiểm tra giờ đăng và thứ tự các nội dung nối tiếp. 3. Nếu còn kịp giờ, worker gửi yêu cầu đăng lên nền tảng đích. 4. Khi nền tảng xác nhận thành công, worker lưu mã bài. 5. Worker ghi trạng thái và lịch sử để giao diện theo dõi.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Lượt đã quá thời gian cho phép bị hủy, không đăng muộn. Tại bước 1: Lượt thuộc phiên bản cũ của bài thì worker không nhận.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Kết quả đăng không rõ hoặc worker bị gián đoạn, hệ thống để trạng thái chưa rõ để kiểm tra. Tại bước 3: Hệ thống không tự đăng lại khi có nguy cơ đăng trùng bài.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC12 Thực hiện đăng bài theo lịch}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC12 Thực hiện đăng bài theo lịch}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC13 – Đăng ngay với xác nhận\\\hline
+Đối tượng & Admin, Manager; mạng xã hội và website\\\hline
+Mô tả & Đăng nội dung ngay lập tức lên tài khoản đã xác minh và lưu kết quả cho từng nơi đăng.\\\hline
+Điều kiện kích hoạt & Người quản lý chọn Đăng ngay trong màn hình Soạn bài.\\\hline
+Tiền điều kiện & Người dùng có đúng quyền; kết nối với nền tảng còn hợp lệ; nội dung và ảnh đáp ứng điều kiện của nền tảng.\\\hline
+Hậu điều kiện & Mỗi nơi đăng có một kết quả riêng. Mỗi yêu cầu có mã riêng để hệ thống nhận ra khi bị gửi hai lần.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn tài khoản và kiểm tra nội dung. 2. Hệ thống hiển thị danh sách các nơi sẽ đăng ở bước xác nhận. 3. Người quản lý xác nhận đăng ngay. 4. Máy chủ kiểm tra mã yêu cầu rồi gửi yêu cầu đến từng nền tảng. 5. Hệ thống hiển thị mã bài hoặc lỗi cho từng nơi đăng.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Với lượt đã duyệt, người quản lý có thể đăng ngay đúng lượt đang chờ thay vì chờ đến giờ. Tại bước 2: Facebook, Instagram, Threads và website đăng theo điều kiện API và định dạng ảnh của từng nền tảng.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Token, quyền hoặc ảnh không hợp lệ, hệ thống báo lỗi cho từng nơi đăng. Tại bước 4: Hết thời gian chờ hoặc kết quả không rõ, người quản lý phải kiểm tra trên nền tảng trước khi gửi lại.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC13 Đăng ngay với xác nhận}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC13 Đăng ngay với xác nhận}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Workflow RPA và email}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_19.png}
+\caption{Use case workflow RPA và email}\label{fig:legacy19}
+\end{figure}
+
+Use case dưới đây mô tả phương án quản lý workflow, đọc bài bằng RPA và gửi email. Đây là phần mở rộng cần cấu hình PostgreSQL, SMTP, n8n và worker; hiện workflow email chưa active, vì vậy không xem đây là quy trình đã vận hành.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC15 – Đọc bài bằng RPA và gửi email duyệt\\\hline
+Đối tượng & n8n, RPA Worker (Playwright), máy chủ email (SMTP); Admin, Manager nhận email\\\hline
+Mô tả & Tự động đọc chi tiết bài chờ duyệt trên giao diện, rồi gửi email có nội dung và liên kết cho người duyệt.\\\hline
+Điều kiện kích hoạt & Có thông báo đang chờ gửi và đến lượt quét định kỳ của n8n.\\\hline
+Tiền điều kiện & Workflow, tài khoản kết nối cơ sở dữ liệu, SMTP và RPA Worker đã được cấu hình; tài khoản dùng cho RPA (chỉ có quyền đọc) đang hoạt động.\\\hline
+Hậu điều kiện & Chỉ email đủ điều kiện mới được gửi. Kết quả đọc và trạng thái thông báo được ghi lại.\\\hline
+Luồng tương tác chính & 1. n8n tìm thông báo của bài đang chờ duyệt và tạo việc đọc theo mã bài và phiên bản. 2. RPA Worker nhận việc, dùng Playwright đăng nhập và mở chi tiết bài trên giao diện. 3. Worker lưu kết quả nếu mã bài và phiên bản khớp và bài vẫn đang chờ duyệt. 4. Ở lượt quét sau, n8n kiểm tra lại bài, phiên bản, giờ đăng và người nhận. 5. n8n gửi email qua SMTP; khi được xác nhận thì đánh dấu đã gửi.\\\hline
+Luồng tương tác thay thế & Tại bước 5: Admin hoặc Manager mở liên kết trong email, đăng nhập và quyết định duyệt theo UC10. Tại bước 4: Thông báo không còn hợp lệ (bài đã đổi hoặc đã được xử lý) thì bị bỏ qua hoặc hủy.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 2: RPA lỗi hoặc đọc sai phiên bản, hệ thống chưa gửi email. Tại bước 5: Chưa rõ kết quả gửi qua SMTP, hệ thống giữ trạng thái đang gửi và không tự gửi lại để tránh gửi trùng.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC15 Đọc bài bằng RPA và gửi email duyệt}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC15 Đọc bài bằng RPA và gửi email duyệt}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC16 – Chạy RPA chụp Dashboard hoặc xuất CSV\\\hline
+Đối tượng & Admin, Manager; RPA Worker (Playwright)\\\hline
+Mô tả & Dùng trình duyệt tự động để chụp ảnh màn hình hoặc xuất tệp CSV từ giao diện.\\\hline
+Điều kiện kích hoạt & Người quản lý yêu cầu một tác vụ trong mục Workflow và RPA, hoặc đến lịch đã cấu hình.\\\hline
+Tiền điều kiện & Chrome và Playwright sẵn sàng; phiên hoặc tài khoản chạy tác vụ còn hợp lệ; ứng dụng truy cập được.\\\hline
+Hậu điều kiện & Kết quả tác vụ và tên tệp đầu ra được lưu. Tác vụ này không đăng bài.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn loại tác vụ được hỗ trợ. 2. Hệ thống tạo và khởi chạy tác vụ theo cách đã cấu hình. 3. Playwright mở Dashboard hoặc màn hình có nút xuất CSV. 4. Worker chụp ảnh hoặc tải tệp thông qua thao tác trên giao diện. 5. Hệ thống ghi kết quả thành công hoặc thất bại để người quản lý xem.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Tác vụ theo lịch dùng worker riêng; tác vụ yêu cầu trực tiếp dùng cơ chế sẵn có.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Phiên hết hạn, giao diện thay đổi hoặc quá thời gian, hệ thống ghi lỗi. Tại bước 5: Tệp chỉ chứa dữ liệu đang hiện trên màn hình, không phải số liệu lấy trực tiếp từ Meta.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC16 Chạy RPA chụp Dashboard hoặc xuất CSV}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC16 Chạy RPA chụp Dashboard hoặc xuất CSV}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC24 – Theo dõi cấu hình workflow và lịch sử chạy\\\hline
+Đối tượng & Admin, Manager\\\hline
+Mô tả & Xem cấu hình và trạng thái của workflow, email chờ gửi, các lần chạy RPA và tệp đầu ra.\\\hline
+Điều kiện kích hoạt & Người quản lý mở mục Workflow và RPA.\\\hline
+Tiền điều kiện & Người quản lý đã đăng nhập; cơ sở dữ liệu và các bảng liên quan sẵn sàng.\\\hline
+Hậu điều kiện & Người quản lý biết tác vụ đang chờ, đang chạy, thành công hay lỗi.\\\hline
+Luồng tương tác chính & 1. Hệ thống tải danh sách workflow và tác vụ. 2. Người quản lý chọn một bản ghi để xem chi tiết và trạng thái. 3. Người quản lý xem email đang chờ, đang gửi, đã gửi, đã hủy và kết quả của RPA. 4. Người quản lý yêu cầu chạy tác vụ (nếu được phép) hoặc kiểm tra cấu hình bên ngoài khi cần.\\\hline
+Luồng tương tác thay thế & Tại bước 4: Người quản lý mở giao diện n8n để cấu hình hoặc kiểm tra workflow theo quy trình vận hành.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 2: Worker được bật trong cấu hình chưa chắc đang chạy thật. Tại bước 4: Sửa bản ghi workflow nội bộ không có nghĩa là workflow trên n8n đã được kích hoạt.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC24 Theo dõi cấu hình workflow và lịch sử chạy}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC24 Theo dõi cấu hình workflow và lịch sử chạy}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Số liệu, AI Analysis và báo cáo}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_20.png}
+\caption{Use case số liệu, AI Analysis và báo cáo}\label{fig:legacy20}
+\end{figure}
+
+Người quản lý có thể nhập số liệu Facebook Page (UC17), xem trước dữ liệu gửi cho AI và yêu cầu phân tích (UC18). Người dùng xem Tổng quan và báo cáo (UC19), đồng thời tra cứu lịch sử khi chức năng lưu trữ đã được cấu hình. UC26 là use case mở rộng: lấy số liệu từ Google Analytics, so với chỉ tiêu và đề xuất bài bổ sung; phần mềm hiện chưa hiện thực luồng này.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC17 – Nhập số liệu Facebook Page theo kỳ\\\hline
+Đối tượng & Admin, Manager\\\hline
+Mô tả & Nhập số liệu tối đa 30 bài bằng form hoặc CSV; máy chủ kiểm tra kỳ đo và tính các chỉ số.\\\hline
+Điều kiện kích hoạt & Người quản lý mở mục AI Analysis và chọn nhập số liệu.\\\hline
+Tiền điều kiện & Page đã được liên kết; người nhập biết nguồn số liệu và khoảng thời gian của các số đếm.\\\hline
+Hậu điều kiện & Lô số liệu được lưu. Chỉ số nào thiếu dữ liệu để tính thì để trống và ghi rõ lý do.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn Page, kỳ đo, múi giờ và ghi nguồn số liệu. 2. Người quản lý nhập tay hoặc tải CSV theo mẫu. 3. Người quản lý xem trước và sửa lỗi dữ liệu. 4. Máy chủ kiểm tra số đếm, bài trùng và kỳ đo. 5. Hệ thống lưu lô số liệu và hiển thị các chỉ số đã tính.\\\hline
+Luồng tương tác thay thế & Tại bước 1: Nếu là số liệu mẫu, phải ghi rõ đó là dữ liệu tổng hợp, không coi là số liệu thật của Page.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Hệ thống không trộn số đếm cộng dồn từ trước đến nay với số đếm trong kỳ. Tại bước 4: Dữ liệu lỗi hoặc kỳ đo bị chồng lấn, hệ thống từ chối phần đó và nêu rõ nguyên nhân.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC17 Nhập số liệu Facebook Page theo kỳ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC17 Nhập số liệu Facebook Page theo kỳ}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC18 – Phân tích số liệu bằng AI có căn cứ\\\hline
+Đối tượng & Admin, Manager; Gemini\\\hline
+Mô tả & Nhờ AI giải thích các chỉ số do máy chủ tính ra và gợi ý các thử nghiệm nội dung có căn cứ.\\\hline
+Điều kiện kích hoạt & Người quản lý xác nhận yêu cầu phân tích từ một lô số liệu đã nhập.\\\hline
+Tiền điều kiện & Có chỉ số sử dụng được; AI đã được cấu hình và còn hạn mức; người quản lý đã xem trước dữ liệu sẽ gửi.\\\hline
+Hậu điều kiện & Báo cáo hợp lệ có gắn mã căn cứ được lưu, hoặc trạng thái lỗi được ghi lại. Các chỉ số vẫn xem được độc lập.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn lô số liệu hoặc kỳ và chọn có gửi nội dung chữ của bài hay không. 2. Người quản lý xem trước dữ liệu đã lọc sẽ gửi. 3. Máy chủ xem đã có kết quả cũ chưa và người dùng còn lượt gọi AI không. 4. Máy chủ gọi AI rồi kiểm tra định dạng JSON và mã căn cứ. 5. Hệ thống lưu báo cáo, mức dùng và hiển thị kết quả cùng lịch sử.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Nếu dữ liệu và phiên bản không đổi, hệ thống đọc lại báo cáo đã lưu thay vì gọi AI. Tại bước 5: Vai trò chỉ xem được đọc lịch sử phân tích theo quyền.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: AI thiếu căn cứ hoặc trả sai cấu trúc, hệ thống không hiển thị như báo cáo hợp lệ. Tại bước 4: Chưa cấu hình AI, hết hạn mức hoặc quá thời gian, hệ thống báo lỗi và không tự sửa chiến dịch.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC18 Phân tích số liệu bằng AI có căn cứ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC18 Phân tích số liệu bằng AI có căn cứ}
+\usebox{\reporttablebox}
+\end{table}
+
+UC18 do người quản lý yêu cầu từng lần. Việc tự động nhờ AI nhận xét chỉ có ở UC26, sau khi người quản lý đã bật theo dõi.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC19 – Xem Tổng quan và xuất báo cáo\\\hline
+Đối tượng & Admin, Manager, Editor, Viewer\\\hline
+Mô tả & Theo dõi tình hình duyệt và đăng bài, chiến dịch và các chỉ số đã ghi nhận trong hệ thống.\\\hline
+Điều kiện kích hoạt & Người dùng mở màn hình Tổng quan, Hiệu suất hoặc Báo cáo.\\\hline
+Tiền điều kiện & Người dùng có quyền đọc; nguồn dữ liệu và trạng thái kết nối đã được xác định.\\\hline
+Hậu điều kiện & Dữ liệu được hiển thị theo kỳ. Người dùng xuất được CSV khi màn hình có chức năng này.\\\hline
+Luồng tương tác chính & 1. Người dùng chọn kỳ đo hoặc bộ lọc. 2. Hệ thống đọc kế hoạch, lượt đăng và các chỉ số liên quan. 3. Hệ thống hiển thị chỉ số, biểu đồ và danh sách việc cần xử lý. 4. Người dùng mở chi tiết hoặc xuất CSV theo chức năng của màn hình.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Màn hình Tổng quan tự làm mới theo chu kỳ. Đổi bộ lọc không tự gọi AI. Tại bước 4: Người dùng có thể mở kết quả phân tích AI từ mục lịch sử riêng.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 2: Nguồn dữ liệu lỗi hoặc chưa có dữ liệu, hệ thống hiển thị rõ điều đó. Tại bước 3: Các chỉ số tiếp cận, nhấp chuột do người dùng ghi nhận, không được xem là đã tự động lấy từ Meta Insights.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC19 Xem Tổng quan và xuất báo cáo}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC19 Xem Tổng quan và xuất báo cáo}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC26 – Theo dõi chỉ tiêu và đề xuất bài bổ sung\\\hline
+Đối tượng & Admin, Manager; Google Analytics; Gemini\\\hline
+Mô tả & Hệ thống so số liệu với chỉ tiêu. Nếu chưa đạt, AI viết một bài bổ sung để người quản lý duyệt.\\\hline
+Điều kiện kích hoạt & Đến lượt kiểm tra, hoặc người quản lý vừa nhập số liệu Page.\\\hline
+Tiền điều kiện & Người quản lý đã đặt chỉ tiêu và bật theo dõi; Google Analytics và AI đã được cấu hình.\\\hline
+Hậu điều kiện & Số liệu và nhận xét được lưu. Nếu chưa đạt, có một bài bổ sung ở trạng thái chờ duyệt.\\\hline
+Luồng tương tác chính & 1. Hệ thống nhận số liệu, lưu lại và tính chỉ số.\newline 2. AI viết nhận xét từ các chỉ số đã tính, hệ thống lưu nhận xét.\newline 3. Hệ thống so chỉ số với chỉ tiêu.\newline 4. Nếu chưa đạt, AI chọn chủ đề và viết một bài, hệ thống lưu bài chờ duyệt.\newline 5. Người quản lý đọc nhận xét và bài viết rồi duyệt. Bài vào hàng chờ đăng.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Đã đạt chỉ tiêu, hệ thống chỉ lưu báo cáo.\newline Tại bước 5: Người quản lý từ chối, bài không được đăng.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 1: Không lấy được số liệu, hệ thống báo lỗi và không so sánh, không coi là bằng 0.\newline Tại bước 2 hoặc 4: AI lỗi, hệ thống báo lỗi và vẫn giữ số liệu đã lưu.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC26 Theo dõi chỉ tiêu và đề xuất bài bổ sung}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC26 Theo dõi chỉ tiêu và đề xuất bài bổ sung}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Khách hàng và hội thoại nội bộ}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_21.png}
+\caption{Use case khách hàng và hội thoại nội bộ}\label{fig:legacy21}
+\end{figure}
+
+Người soạn nội dung quản lý khách hàng (UC20), xem hội thoại (UC21) và ghi hội thoại. Việc ghi hội thoại là phần mở rộng của UC21, chỉ người soạn nội dung mới làm được. Người xem (Viewer) chỉ xem được hội thoại, không ghi được.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC20 – Quản lý khách hàng và phân loại nội bộ\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Quản lý thông tin khách hàng, nguồn khách và nhóm khách hàng do người dùng ghi nhận.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Khách hàng.\\\hline
+Tiền điều kiện & Người dùng có quyền sửa; dữ liệu nhập có nguồn hợp lệ.\\\hline
+Hậu điều kiện & Hồ sơ khách hàng và phân loại nội bộ được cập nhật.\\\hline
+Luồng tương tác chính & 1. Người dùng xem danh sách và lọc khách hàng. 2. Người dùng chọn thêm hoặc sửa thông tin. 3. Người dùng nhập tên, email, nguồn và nhóm khách hàng. 4. Hệ thống kiểm tra dữ liệu; người dùng xác nhận lưu.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Người dùng chuyển nhóm khách hàng sang Mới, Tiềm năng hoặc Đã chuyển đổi dựa trên thông tin có căn cứ.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Hệ thống không suy ra giao dịch hay doanh thu chỉ từ nhãn phân loại. Tại bước 3: Hệ thống không gửi danh sách khách hàng cho chức năng gợi ý của AI.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC20 Quản lý khách hàng và phân loại nội bộ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC20 Quản lý khách hàng và phân loại nội bộ}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC21 – Xem và ghi hội thoại nội bộ\\\hline
+Đối tượng & Mọi vai trò (xem); Admin, Manager, Editor (ghi)\\\hline
+Mô tả & Đọc và ghi lại các hội thoại trong workspace để quản lý thông tin khách hàng.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Ghi chú hội thoại và chọn một hội thoại.\\\hline
+Tiền điều kiện & Trong hệ thống đã có dữ liệu hội thoại; người dùng có đúng quyền thao tác.\\\hline
+Hậu điều kiện & Nội dung được lưu trong hệ thống, không gửi đến khách hàng.\\\hline
+Luồng tương tác chính & 1. Người dùng xem danh sách hội thoại. 2. Người dùng chọn một hội thoại để đọc các tin nhắn đã ghi. 3. Người có quyền ghi nhập nội dung cần lưu. 4. Hệ thống lưu và hiển thị lịch sử hội thoại.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Viewer chỉ đọc, không ghi.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 4: Lỗi khi lưu được hiển thị để người dùng kiểm tra lại.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC21 Xem và ghi hội thoại nội bộ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC21 Xem và ghi hội thoại nội bộ}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Từ khóa và đối thủ}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/uc_5_22.png}
+\caption{Use case từ khóa và đối thủ}\label{fig:legacy22}
+\end{figure}
+
+Người soạn nội dung quản lý từ khóa và các lần kiểm tra thứ hạng (UC22) và thông tin đối thủ (UC23). Viewer không có quyền sửa nên không có trong sơ đồ này.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC22 – Quản lý từ khóa và lần kiểm tra thứ hạng\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Ghi lại từ khóa, trang đích và thứ hạng kèm nguồn kiểm tra.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Thứ hạng từ khóa hoặc Kiểm tra thứ hạng.\\\hline
+Tiền điều kiện & Người dùng có quyền sửa; có nguồn đo khi nhập vị trí thứ hạng.\\\hline
+Hậu điều kiện & Danh sách từ khóa và kết quả được lưu theo khả năng của màn hình. Nếu chưa có kết nối thì hiện trạng thái chờ dữ liệu.\\\hline
+Luồng tương tác chính & 1. Người dùng khai báo từ khóa và đường dẫn (URL). 2. Người dùng mở chức năng theo dõi hoặc kiểm tra. 3. Hệ thống hiển thị dữ liệu có sẵn hoặc cho biết chưa có kết nối thu thập. 4. Hệ thống lưu kết quả mà người dùng ghi nhận khi có nguồn phù hợp.\\\hline
+Luồng tương tác thay thế & Tại bước 2: Người dùng lọc từ khóa hoặc xem lịch sử các lần kiểm tra trong dữ liệu nội bộ.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Chưa có dữ liệu thứ hạng thì hệ thống để trống và báo chưa có dữ liệu. Tại bước 1: URL hoặc giá trị nhập sai, hệ thống báo lỗi.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC22 Quản lý từ khóa và lần kiểm tra thứ hạng}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC22 Quản lý từ khóa và lần kiểm tra thứ hạng}
+\usebox{\reporttablebox}
+\end{table}
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
+\hline
+Tên use case & UC23 – Quản lý thông tin đối thủ\\\hline
+Đối tượng & Admin, Manager, Editor\\\hline
+Mô tả & Quản lý tên miền và thông tin đối thủ để tham khảo thủ công.\\\hline
+Điều kiện kích hoạt & Người dùng mở mục Đối thủ.\\\hline
+Tiền điều kiện & Người dùng có quyền sửa; các chỉ số nhập vào có nguồn rõ ràng.\\\hline
+Hậu điều kiện & Thông tin đối thủ được lưu. Mục còn thiếu được để trống.\\\hline
+Luồng tương tác chính & 1. Người dùng xem danh sách đối thủ. 2. Người dùng chọn thêm hoặc sửa tên và tên miền. 3. Người dùng ghi nhận chỉ số khi có dữ liệu phù hợp. 4. Người dùng xác nhận lưu và xem lại danh sách.\\\hline
+Luồng tương tác thay thế & Tại bước 3: Nếu chưa có chỉ số đo, người dùng chỉ lưu tên và website.\\\hline
+Luồng tương tác ngoại lệ & Tại bước 3: Chưa có công cụ thu thập tự động, hệ thống báo rõ trạng thái nguồn dữ liệu. Tại bước 3: Nếu thiếu tên đối thủ hoặc website sai định dạng, hệ thống báo lỗi.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
+\subparagraph{UC23 Quản lý thông tin đối thủ}
+\begin{table}[H]
+\centering
+\caption{Đặc tả UC23 Quản lý thông tin đối thủ}
+\usebox{\reporttablebox}
+\end{table}
+
+\subsection{Giải pháp công nghệ}
+
+Khi đối chiếu các yêu cầu ở Chương 4, nhóm thấy có năm chỗ khó về kỹ thuật:
+
+\begin{enumerate}
+\item Đăng bài đúng giờ mà không bị đăng hai lần, kể cả khi chương trình dừng giữa chừng hoặc mất mạng.
+\item Kết nối với Facebook, Instagram, Threads và website, trong khi mỗi nơi có điều kiện khác nhau.
+\item Báo cho người duyệt khi có bài mới mà không gửi nhầm bản hoặc gửi trùng email.
+\item Dùng AI để gợi ý và nhận xét nhưng không để AI đưa ra con số sai hoặc tự quyết định.
+\item Không để người này ghi đè lên bài của người kia, và khôi phục được khi thao tác nhầm.
+\end{enumerate}
+Các mục dưới đây lần lượt nói về từng vấn đề, các cách có thể làm và cách nhóm chọn.
+
+\subsubsection{Đăng bài theo lịch và hàng đợi việc}
+
+\paragraph{Bài toán}
+
+Mỗi bài sau khi được duyệt có thể sinh ra nhiều lượt đăng (nhiều Page, nhiều thời điểm). Hệ thống phải:
+
+\begin{itemize}
+\item Đăng đúng giờ, kể cả khi máy chủ vừa khởi động lại.
+\item Không để hai worker cùng nhận một lượt đăng.
+\item Không đăng lại khi không biết lần trước đã thành công hay chưa. Ví dụ: Facebook đã nhận bài nhưng mạng bị ngắt trước khi hệ thống nhận được phản hồi. Nếu tự động gửi lại, bài sẽ bị đăng hai lần.\end{itemize}
+
+\paragraph{Cách các sản phẩm tương tự giải quyết}
+
+\begin{itemize}
+\item Theo David (n.d.), tác giả Postiz, công cụ lên lịch mạng xã hội mã nguồn mở này ban đầu dùng Redis và thư viện BullMQ làm hàng đợi, với các worker chạy riêng để đăng bài. Trạng thái bài (nháp, đã lên lịch, hoàn thành, lỗi) được lưu trong PostgreSQL qua Prisma. Postiz tránh dùng bộ đếm thời gian trong bộ nhớ vì lịch sẽ mất khi khởi động lại, và cần khóa việc để không đăng hai lần. Theo tài liệu Postiz (n.d.), phiên bản mới chuyển sang Temporal để điều phối, thử lại khi lỗi và có tiến trình riêng kiểm tra các bài bị lỡ giờ.
+\item Các công cụ thương mại như Buffer, Hootsuite không công bố chi tiết bên trong. Điều thấy được từ bên ngoài là họ chỉ đăng tự động ở những nơi API của nền tảng cho phép. Theo trang của Buffer, công cụ này chỉ gửi nhắc nhở để người dùng tự đăng với Facebook Group và tài khoản Instagram cá nhân.\end{itemize}
+
+\paragraph{Các phương án}
+
+Bảng 5.27 so sánh bốn cách thường dùng để chạy việc theo lịch.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.130\linewidth}|>{\raggedright\arraybackslash}p{0.190\linewidth}|>{\raggedright\arraybackslash}p{0.330\linewidth}|>{\raggedright\arraybackslash}p{0.270\linewidth}|}
+\hline
+Phương án & Ưu điểm & Nhược điểm & \textbf{Phù hợp với} \textbf{Dự án}\\\hline
+Bộ hẹn giờ trong ứng dụng (setInterval, cron) & Đơn giản, không cần thêm thành phần. & Mất lịch khi khởi động lại; nhiều tiến trình cùng chạy dễ đăng trùng. & Không, vì không đảm bảo an toàn.\\\hline
+Dùng PostgreSQL làm hàng đợi & Không thêm hệ thống mới; việc duyệt bài và tạo lượt đăng nằm chung một giao dịch nên không bị lệch nhau; dễ tra lịch sử. & Không hợp với khối lượng việc rất lớn; phải tự viết phần nhận việc và xử lý quá hạn. & Có. Quy mô đồ án nhỏ, dữ liệu đã nằm sẵn trong PostgreSQL.\\\hline
+Redis + BullMQ & Nhanh, có sẵn thử lại, hẹn giờ, ưu tiên. & Thêm Redis phải vận hành; trạng thái việc tách khỏi dữ liệu nghiệp vụ nên phải đồng bộ hai nơi. & Có thể dùng khi mở rộng.\\\hline
+Temporal (điều phối workflow) & Lưu trạng thái bền, tự thử lại, theo dõi được từng bước. & Phức tạp, cần thêm máy chủ Temporal. & Quá nặng cho phạm vi đồ án.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{So sánh các phương án xử lý hàng đợi đăng bài}
+\usebox{\reporttablebox}
+\end{table}
+
+\paragraph{Lựa chọn của nhóm}
+
+Nhóm chọn PostgreSQL để lưu dữ liệu và điều phối lượt đăng. Vì kế hoạch và quyết định duyệt đã được lưu tại đây, hệ thống có thể tạo lượt đăng trong cùng giao dịch với việc ghi nhận phê duyệt. Quy trình gồm các bước sau:
+
+1. Khi người quản lý duyệt bài, máy chủ tạo các lượt đăng ở trạng thái \emph{chờ} trong cùng một giao dịch với việc lưu quyết định duyệt. Nếu một bước lỗi thì cả hai cùng không được lưu.
+
+2. Publishing Worker chạy riêng, định kỳ tìm các lượt đã đến giờ, còn hiệu lực và thuộc phiên bản đã duyệt. Khi nhận một lượt, worker khóa dòng đó lại để worker khác bỏ qua (trong PostgreSQL có thể dùng câu lệnh SELECT ... FOR UPDATE SKIP LOCKED theo hướng dẫn của Mihalcea (n.d.)), rồi chuyển lượt sang \emph{đang chạy}.
+
+3. Worker gọi bộ kết nối của nền tảng đích (Facebook, Instagram, Threads hoặc website). Nếu thành công, lưu mã bài và chuyển sang \emph{đã đăng}; nếu nền tảng báo lỗi rõ ràng, chuyển sang \emph{lỗi}.
+
+4. Nếu hết thời gian chờ hoặc worker bị dừng giữa chừng, lượt được giữ ở trạng thái \emph{chưa rõ} và \textbf{không tự đăng lại}. Người quản lý kiểm tra trên nền tảng rồi mới quyết định.
+
+5. Sau khi nhận lượt, nếu thấy đã trễ quá hai phút so với giờ hẹn, worker hủy lượt đó và không đăng muộn.
+
+6. Với chức năng đăng ngay, mỗi yêu cầu có một mã biên nhận để hệ thống nhận ra khi người dùng bấm gửi lại.
+
+Cơ chế này không loại bỏ mọi tình huống bất định. Nếu mất kết nối trong lúc gửi bài, hệ thống có thể không xác định được bài đã được đăng hay chưa. Khi đó, người quản lý cần kiểm tra trên nền tảng trước khi thao tác tiếp để hạn chế đăng trùng. Nếu khối lượng xử lý tăng, có thể xem xét chuyển hàng đợi sang Redis và BullMQ.
+
+\subsubsection{Kết nối mạng xã hội}
+
+\paragraph{Xác thực và lưu credential}
+
+Người dùng cấp quyền tại nền tảng. Backend xử lý OAuth callback, kiểm tra state và lưu token đã mã hóa; trình duyệt không nhận token. Với Facebook Page, backend xác minh Page theo token. Instagram Professional được phát hiện qua quan hệ với Page. Threads dùng OAuth và callback riêng. Nếu token, quyền hoặc danh tính không hợp lệ, kết nối phải báo lỗi thay vì hiển thị trạng thái thành công.
+
+\paragraph{Adapter theo khả năng nền tảng}
+
+Adapter tách API provider khỏi luồng nghiệp vụ chung. Giao diện chỉ cung cấp thao tác mà adapter thực sự hỗ trợ. Facebook Page hỗ trợ đọc/quản lý bài và đăng; Instagram trong dự án hỗ trợ đăng ảnh JPEG ngay; Threads hỗ trợ đăng văn bản hoặc ảnh JPG ngay. Worker lịch hiện chỉ nhận Facebook. Không có adapter thật cho website hoặc Google Analytics.
+
+\paragraph{Ảnh và xử lý kết quả}
+
+Meta cần truy cập được ảnh Instagram qua URL công khai. Khi chạy local, Quick Tunnel chỉ phục vụ kiểm thử tạm; triển khai cần kho media công khai có cấu hình. Backend kiểm tra loại và kích thước ảnh. Nếu yêu cầu publish timeout hoặc không rõ đã thành công chưa, hệ thống không tự gửi lại; người dùng cần kiểm tra tài khoản đích để tránh bài trùng.
+
+\Needspace{9\baselineskip}
+\subsubsection{Tự động hóa thông báo duyệt bằng n8n và RPA}
+
+\paragraph{Bài toán}
+
+Khi Editor gửi bài, người duyệt cần nhận được email có nội dung bài và liên kết để duyệt. Email phải đúng phiên bản bài đang chờ, không gửi khi bài đã được xử lý, và không gửi trùng.
+
+\paragraph{Ghi thông báo vào bảng chờ gửi (outbox)}
+
+Khi bài được gửi duyệt, máy chủ ghi một dòng “thông báo cần gửi” vào PostgreSQL trong cùng giao dịch với việc lưu bài (hoặc lưu được hết, hoặc không lưu gì). Nhờ vậy, dù n8n đang tắt thì thông báo cũng không bị mất; khi n8n chạy lại, nó sẽ thấy và xử lý tiếp.
+
+\paragraph{Vì sao dùng n8n}
+
+Bảng 5.28 so sánh ba cách có thể dùng để gửi thông báo duyệt bài.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\hline
+Cách làm & Ưu điểm & Nhược điểm\\\hline
+Viết code gửi email trong máy chủ & Đơn giản, không thêm thành phần. & Muốn đổi luồng (thêm bước, đổi người nhận) phải sửa code và triển khai lại.\\\hline
+Zapier, Make (dịch vụ đám mây) & Kéo thả dễ dùng. & Tốn phí theo số lần chạy; dữ liệu bài viết phải đi qua máy chủ bên ngoài.\\\hline
+n8n tự cài đặt & Kéo thả trực quan, có sẵn khối kết nối PostgreSQL và gửi email SMTP; chạy trên máy chủ của nhóm nên dữ liệu không ra ngoài. & Thêm một dịch vụ phải vận hành; workflow phải được bật thủ công.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{So sánh các cách gửi thông báo duyệt bài}
+\usebox{\reporttablebox}
+\end{table}
+
+Nhóm chọn n8n vì có thể xem và sửa các bước gửi thông báo bằng giao diện kéo thả, không phải sửa mã nguồn của máy chủ. Dữ liệu bài viết cũng không phải gửi qua dịch vụ bên ngoài. n8n chỉ sắp xếp các bước, không có quyền duyệt hay đăng bài.
+
+\paragraph{Vì sao dùng RPA với Playwright}
+
+RPA với Playwright được dùng cho một số tác vụ thao tác trên giao diện: đọc chi tiết bài chờ duyệt để đưa vào email, chụp Dashboard và xuất CSV. Cách tiếp cận này phù hợp khi cần thu thập thông tin hiển thị trên giao diện mà chưa có API tương ứng trong phạm vi dự án.
+
+\begin{lrbox}{\reporttablebox}
+\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\hline
+Công cụ & Điểm mạnh & Hạn chế\\\hline
+Selenium & Lâu đời, cộng đồng lớn, hỗ trợ nhiều ngôn ngữ lập trình. & Cần cài driver riêng cho từng trình duyệt; thường phải tự viết lệnh chờ trang tải.\\\hline
+Puppeteer & Nhẹ, viết bằng JavaScript, điều khiển Chrome tốt. & Chủ yếu dành cho Chrome/Chromium.\\\hline
+Playwright & Viết bằng JavaScript, chạy được Chromium, Firefox, WebKit; tự chờ phần tử sẵn sàng trước khi thao tác; có sẵn chụp màn hình và tải tệp. & Cần tải bộ trình duyệt đi kèm, dung lượng lớn hơn.\\\hline
+\end{tabular}
+\end{lrbox}
+\Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+4\baselineskip\relax}
+\begin{table}[H]
+\centering
+\caption{So sánh các công cụ điều khiển trình duyệt}
+\usebox{\reporttablebox}
+\end{table}
+
+Nhóm chọn Playwright vì cùng ngôn ngữ JavaScript với máy chủ, ổn định nhờ cơ chế tự chờ, và dùng được cho cả RPA lẫn kiểm thử giao diện. Để an toàn, RPA Worker đăng nhập bằng tài khoản chỉ có quyền đọc, chỉ lưu kết quả khi mã bài và phiên bản khớp, và không bao giờ bấm duyệt hay đăng bài. Ngay trước khi gửi email, n8n kiểm tra lại trạng thái bài và người nhận; nếu không rõ email đã gửi được chưa, thông báo được giữ ở trạng thái \emph{đang gửi} thay vì tự gửi lại.
+
+\subsubsection{AI hỗ trợ trong Intelligent Automation}
+
+\paragraph{Vai trò và ranh giới của AI}
+
+Trong dự án, AI là thành phần hỗ trợ người dùng, không phải bộ điều khiển quy trình. Composer có thể sử dụng gợi ý nội dung qua backend khi provider được cấu hình. AI Analysis tập trung vào số liệu Facebook Page do người dùng nhập hoặc tải CSV. Các tính năng gợi ý chiến dịch, theo dõi mục tiêu website và tự tạo bài bổ sung là hướng thiết kế mở rộng, không được mô tả như tích hợp đang chạy.
+
+\paragraph{Luồng AI Analysis}
+
+Người dùng chọn Page và kỳ đo, sau đó nhập số liệu thủ công hoặc tải CSV. Backend kiểm tra dữ liệu, tính KPI/facts và tạo trước payload sẽ gửi. Khi người dùng yêu cầu phân tích, backend gửi payload cần thiết đến Gemini; khóa API không đưa xuống trình duyệt. Nếu thiếu dữ liệu hoặc mẫu số bằng không, chỉ số tương ứng để trống kèm giải thích. Mô hình chỉ diễn giải facts; người quản lý đánh giá nhận xét trước khi sử dụng.
+
+\paragraph{Kiểm soát tự động hóa}
+
+Mỗi đầu ra AI phải được xem như gợi ý. AI không tự duyệt, sửa kế hoạch đã duyệt, đổi ngân sách hoặc gọi API đăng. Nếu provider lỗi, backend trả trạng thái lỗi và giữ lại các KPI đã tính. Migration 012 và cấu hình provider cần sẵn sàng để lưu và xem lịch sử phân tích.
+
+\subsubsection{Lưu trữ, phiên bản và khôi phục dữ liệu}
+
+\begin{itemize}
+\item \textbf{Tránh ghi đè khi nhiều người cùng sửa:} mỗi lần lưu, bài được tăng số phiên bản. Ví dụ hai người cùng mở phiên bản 3. Người thứ nhất lưu trước, bài thành phiên bản 4. Khi người thứ hai bấm lưu, hệ thống thấy họ đang sửa từ phiên bản 3 nên báo bài đã thay đổi và yêu cầu tải lại.
+\item \textbf{Lịch sử và khôi phục} : các thao tác quan trọng được ghi vào nhật ký (ai làm, lúc nào, kết quả). Workspace có các bản sao lưu để Admin khôi phục. Khi khôi phục, hệ thống chỉ lấy lại dữ liệu bên trong, không tự đăng lại bài hay gửi lại email đã phát sinh.
+\item \textbf{Thay đổi cấu trúc dữ liệu} : dùng migration SQL theo hướng bổ sung, để dữ liệu người dùng và lịch sử các lượt đăng cũ không bị mất. Thư viện pg được dùng cho giao dịch và nhận việc trong hàng đợi; Prisma dùng cho mô hình dữ liệu và các truy vấn đọc thông thường.\end{itemize}
+
+\subsubsection{Tài liệu API và kiểm thử}
+
+API được mô tả bằng OpenAPI/Swagger và có bộ Postman để gửi thử yêu cầu. Phần nghiệp vụ được kiểm thử bằng Node.js test runner; các lệnh gọi Facebook, Instagram, Threads, AI và email được thay bằng mock để không tác động đến tài khoản thật. Trong môi trường demo, việc gửi email thật, đăng bài thật hay gọi AI thật đều được bật hoặc tắt bằng cấu hình. Các trường hợp cần kiểm thử được liệt kê ở Chương 6.
+
+\Needspace{10\baselineskip}
+\subsection{Thiết kế}
+
+\subsubsection{Kiến trúc hệ thống}
+
+Hình \ref{fig:legacy23} trình bày kiến trúc tham chiếu của hệ thống. Các thành phần màu/luồng trong sơ đồ mô tả cách hệ thống có thể mở rộng; trạng thái hiện thực của từng adapter và worker được giới hạn tại Chương 6.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{hinh_moi_3/hinh_kien_truc_moi.png}
+\caption{Kiến trúc tham chiếu và các điểm tích hợp của hệ thống}\label{fig:legacy23}
+\end{figure}
+
+Các thành phần của kiến trúc:
+
+\begin{enumerate}
+\item \textbf{Người dùng}: Admin, Manager, Editor và Viewer thao tác trên trình duyệt.
+\item \textbf{Frontend}: React/Vite hiển thị nội dung, trạng thái phê duyệt, lịch và kết quả kết nối; không lưu token mạng xã hội.
+\item \textbf{Backend}: Express xác thực phiên, kiểm tra CSRF/RBAC, áp dụng quy tắc nghiệp vụ và gọi adapter phù hợp.
+\item \textbf{Lớp dữ liệu}: PostgreSQL lưu người dùng, kế hoạch, delivery, version, audit và dữ liệu phân tích. pg xử lý giao dịch/worker; Prisma cung cấp mô hình và truy vấn đọc.
+\item \textbf{Adapter}: Meta Graph API cho Facebook/Instagram và Threads API cho Threads. Tập thao tác khác nhau theo nền tảng; website/Google Analytics chưa có adapter thật.
+\item \textbf{Worker đăng lịch}: tiến trình riêng, opt-in, hiện chỉ claim và đăng Facebook. Lượt quá hạn bị hủy; kết quả chưa rõ không tự retry.
+\item \textbf{AI}: backend gửi payload AI Analysis đã lọc đến Gemini khi có cấu hình. AI tạo gợi ý/nhận xét, không duyệt hoặc đăng.
+\item \textbf{RPA và n8n}: Playwright có thể đọc giao diện theo job; workflow n8n là mẫu chưa active. Các thành phần này không tham gia bắt buộc vào luồng đăng ngay.
+\end{enumerate}
+
+\paragraph{Dòng xử lý tự động hóa}
+
+Editor lưu bản nháp và gửi duyệt. Backend kiểm tra vai trò, phiên bản và thời gian rồi lưu kế hoạch \emph{pending}. Admin/Manager duyệt; giao dịch tạo delivery Facebook cho phiên bản hiện tại. Worker claim delivery, gọi adapter và ghi kết quả. Nếu provider trả lỗi rõ ràng, lượt chuyển lỗi; nếu kết quả không rõ, giữ trạng thái cần kiểm tra. Người dùng đối chiếu Page trước khi quyết định thao tác tiếp.
+
+\paragraph{Vai trò của AI và con người}
+
+AI hỗ trợ gợi ý hoặc diễn giải dữ liệu. Backend xác minh đầu vào và tính chỉ số trước khi gửi prompt; người dùng đọc kết quả và quyết định có sử dụng hay không. Phê duyệt nội dung và thao tác publish vẫn thuộc vai trò được cấp quyền.
+\subsubsection{Thiết kế cơ sở dữ liệu}
+
+ERD biểu diễn mô hình dữ liệu thiết kế và một số đối tượng dự kiến cho hướng mở rộng; không phải mọi thực thể đều đã được triển khai hoặc kích hoạt trong dự án. Dữ liệu của dự án được mô hình hóa bằng sơ đồ thực thể – quan hệ (ERD) theo ký pháp Chen. Trong hình, thực thể là hình chữ nhật, thuộc tính là hình oval, quan hệ là hình thoi, và thuộc tính khóa được gạch chân. Thực thể yếu và quan hệ xác định của nó được vẽ bằng viền đôi; khóa riêng phần của thực thể yếu được gạch chân bằng nét đứt. Cặp số ( \emph{min, max} ) đặt cạnh mỗi thực thể cho biết một đối tượng của thực thể đó tham gia quan hệ ít nhất và nhiều nhất bao nhiêu lần.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{hinh_moi_3/hinh_erd_moi.png}
+\caption{ERD nghiệp vụ theo ký pháp Chen}\label{fig:legacy24}
+\end{figure}
+
+
+Các thành phần chính của ERD:
+
+1. \textbf{Thực thể (Entities)}, chia theo sáu nhóm:
+
+\emph{Nhóm workspace và người dùng}
+
+\begin{itemize}
+\item \textbf{KHÔNG GIAN LÀM VIỆC (workspace)} : thực thể trung tâm, đại diện cho không gian làm việc của một nhóm tiếp thị. Thuộc tính: Mã workspace, Tên workspace, Múi giờ.
+\item \textbf{NGƯỜI DÙNG} : thành viên của workspace, gồm các vai trò Admin, Manager, Editor, Viewer. Thuộc tính: Mã người dùng, Họ tên, Vai trò.
+\item \textbf{SNAPSHOT} : bản sao lưu dữ liệu của workspace tại một thời điểm, dùng để Admin khôi phục khi cần (UC25). Thuộc tính: Mã snapshot, Phiên bản, Thời điểm tạo.\end{itemize}
+
+\emph{Nhóm kênh, chiến dịch và đăng bài}
+
+\begin{itemize}
+\item \textbf{KÊNH} : danh mục kênh nội bộ do người quản lý tự ghi lại (UC03). Thuộc tính: Mã kênh, Tên kênh, Nền tảng, Địa chỉ, Người phụ trách. Đây chỉ là thông tin để quản lý, không tạo ra quyền kết nối với mạng xã hội.
+\item \textbf{TÀI KHOẢN KẾT NỐI}: Page, tài khoản mạng xã hội hoặc website đã kết nối (UC04). Thuộc tính: Mã tài khoản, Tên tài khoản, Nền tảng, Địa chỉ, Khóa truy cập, Mã Google Analytics. Khóa truy cập là token với mạng xã hội, là khóa API với website, và luôn được mã hóa. Địa chỉ và Mã Google Analytics chỉ dùng cho website. Khác với KÊNH, chỉ tài khoản ở đây mới được dùng để đăng bài.
+\item \textbf{CHIẾN DỊCH} : chiến dịch tiếp thị. Ngoài Tên chiến dịch, Thời gian, Ngân sách và Trạng thái, thực thể này còn giữ phần mô tả dùng cho AI gợi ý đề cương: Mục tiêu, Thông tin sản phẩm, Đối tượng, Thông điệp. Khi lưu trữ, phần mô tả này có thể tách thành bảng campaign\_briefs gắn một – một với chiến dịch.
+\item \textbf{QUẢNG CÁO} : thông tin quảng cáo được ghi nhận nội bộ (Mã quảng cáo, Tên quảng cáo, Ngân sách). Hệ thống không tạo hay điều khiển quảng cáo trên Meta Ads.
+\item \textbf{BÀI VIẾT} : bài soạn trong workspace, có thể sửa nhiều lần. Thuộc tính: Mã bài viết, Nội dung, Trạng thái. Bài đọc từ Facebook không tự được chép thành bài viết.
+\item \textbf{KẾ HOẠCH ĐĂNG} : kế hoạch đưa nội dung lên một hoặc nhiều nơi đăng vào một giờ nhất định. Kế hoạch giữ bản chụp nội dung, nơi đăng, giờ đăng và Phiên bản, nên nếu bài bị sửa thì kế hoạch cũ không tự đổi theo.
+\item \textbf{LƯỢT ĐĂNG} : một lần đăng cụ thể lên một nơi đăng, do kế hoạch sinh ra sau khi được duyệt. Thuộc tính: Mã lượt đăng, Giờ thực hiện, Trạng thái. Kết quả của lượt còn lưu mã bài trả về từ nền tảng, lỗi và lịch sử.\end{itemize}
+
+\emph{Nhóm tự động hóa}
+
+\begin{itemize}
+\item \textbf{THÔNG BÁO DUYỆT BÀI} : email báo cho người duyệt khi có bài chờ duyệt. Thuộc tính: Mã thông báo, Loại thông báo, Trạng thái gửi.
+\item \textbf{TÁC VỤ RPA} : một việc giao cho RPA Worker, ví dụ đọc bài chờ duyệt, chụp Dashboard hoặc xuất CSV. Thuộc tính: Mã tác vụ, Loại tác vụ, Trạng thái. Kết quả đọc bài được lưu dạng JSON.
+\item \textbf{WORKFLOW} và \textbf{LẦN CHẠY WORKFLOW} : cấu hình workflow (Mã, Tên, Trạng thái) và từng lần chạy của nó (Mã lần chạy, Trạng thái, Kết quả). Hai thực thể này được quản lý riêng với hàng đợi tác vụ RPA.\end{itemize}
+
+\emph{Nhóm AI gợi ý}
+
+\begin{itemize}
+\item \textbf{YÊU CẦU AI} : mỗi lần người dùng nhờ AI gợi ý nội dung bài hoặc đề cương chiến dịch. Thuộc tính: Mã yêu cầu, Loại yêu cầu, Mô tả đầu vào, Trạng thái. Khi lưu trữ, thực thể này ứng với bảng ai\_generation\_requests , ghi thêm bản chụp dữ liệu đầu vào và model đã dùng.
+\item \textbf{PHƯƠNG ÁN AI} : từng phương án AI trả về (Mã phương án, Nội dung gợi ý, Số thứ tự), ứng với bảng ai\_generation\_suggestions.\end{itemize}
+
+\emph{Nhóm số liệu và phân tích}
+
+\begin{itemize}
+\item \textbf{SỐ LIỆU HIỆU SUẤT}: chỉ số theo từng kỳ để hiển thị ở Tổng quan và so với chỉ tiêu. Thuộc tính: Mã bản ghi, Kỳ đo, Giá trị chỉ số, Loại chỉ số, Nguồn. Nguồn cho biết số do người dùng nhập hay lấy từ Google Analytics, ví dụ số lượt truy cập website.
+\item \textbf{ĐỢT NHẬP SỐ LIỆU} : một lần nhập số liệu Facebook Page theo kỳ để phân tích (Mã đợt nhập, Kỳ đo, Nguồn dữ liệu). Khi lưu trữ, đợt nhập còn ghi Page và múi giờ.
+\item \textbf{SỐ LIỆU BÀI TRONG KỲ} : từng dòng số liệu của một bài trong đợt nhập (Mã dòng số liệu, Mã bài nền tảng, Các chỉ số trong kỳ).
+\item \textbf{LẦN PHÂN TÍCH AI} : một lần AI phân tích đợt số liệu (Mã lần phân tích, Trạng thái, Báo cáo). Khi lưu trữ, thực thể này giữ thêm bản chụp dữ liệu, các chỉ số và số liệu làm căn cứ, model, phiên bản prompt và mức sử dụng. Chỉ số nào không tính được thì để trống kèm lý do, để tránh tạo ra chỉ số sai.\end{itemize}
+
+\begin{itemize}
+\item \textbf{CHỈ TIÊU}: con số người quản lý muốn đạt (UC26). Thuộc tính: Mã chỉ tiêu, Loại chỉ số, Giá trị mục tiêu, Lịch kiểm tra, Bật/tắt.
+\item \textbf{LẦN KIỂM TRA CHỈ TIÊU}: một lần so số liệu với chỉ tiêu. Thuộc tính: Mã lần kiểm tra, Thời điểm, Giá trị đo được, Kết quả, Nhận xét của AI.\end{itemize}
+
+\emph{Nhóm dữ liệu tiếp thị nội bộ}
+
+\begin{itemize}
+\item \textbf{KHÁCH HÀNG} : Mã khách hàng, Họ tên, Email.
+\item \textbf{HỘI THOẠI} : cuộc trò chuyện được ghi nhận nội bộ (Mã hội thoại, Nền tảng, Trạng thái).
+\item \textbf{TIN NHẮN} : từng tin nhắn trong hội thoại (Số thứ tự, Nội dung, Người gửi).
+\item \textbf{TỪ KHÓA} (Mã từ khóa, Từ khóa, Trang đích) và \textbf{LẦN KIỂM TRA THỨ}\end{itemize}
+
+\textbf{HẠNG} (Mã lần kiểm tra, Vị trí, Khu vực).
+
+\begin{itemize}
+\item \textbf{ĐỐI THỦ} : Mã đối thủ, Tên đối thủ, Website.\end{itemize}
+
+2. \textbf{Thực thể yếu (Weak Entity)}
+
+TIN NHẮN là thực thể yếu: một tin nhắn chỉ có ý nghĩa khi nằm trong một hội thoại. Vì vậy tin nhắn được nhận diện bằng mã của hội thoại chứa nó cộng với Số thứ tự (khóa riêng phần). Quan hệ \emph{Chứa} giữa HỘI THOẠI và TIN NHẮN là quan hệ xác định.
+
+3. \textbf{Mối quan hệ (Relationships)}
+
+Bảng \ref{tab:5-30} liệt kê các quan hệ trong ERD và lực lượng ( \emph{min, max} ) của từng bên.
+
+\needspace{8\baselineskip}
+\begingroup\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
+\caption{Các quan hệ trong ERD}\label{tab:5-30}\\
+\hline
+\textbf{Quan hệ} & \textbf{Thực thể tham gia (min,max)} & \textbf{Ý nghĩa}\\\hline
+\endfirsthead
+\hline
+\textbf{Quan hệ} & \textbf{Thực thể tham gia (min,max)} & \textbf{Ý nghĩa}\\\hline
+\endhead
+Có thành viên & KHÔNG GIAN LÀM VIỆC (0,N) – NGƯỜI DÙNG (1,1) & Một workspace có nhiều thành viên; mỗi người dùng thuộc đúng một workspace.\\\hline
+Quản lý kênh & KHÔNG GIAN LÀM VIỆC (0,N) – KÊNH (1,1) & Mỗi kênh trong danh mục thuộc đúng một workspace.\\\hline
+Quản lý khách & KHÔNG GIAN LÀM VIỆC (0,N) – KHÁCH HÀNG (1,1) & Mỗi khách hàng được quản lý trong đúng một workspace.\\\hline
+Có workflow & KHÔNG GIAN LÀM VIỆC (0,N) – WORKFLOW (1,1) & Workspace có thể có nhiều workflow tự động hóa.\\\hline
+Theo dõi từ khóa & KHÔNG GIAN LÀM VIỆC (0,N) – TỪ KHÓA (1,1) & Mỗi từ khóa thuộc một workspace.\\\hline
+Theo dõi đối thủ & KHÔNG GIAN LÀM VIỆC (0,N) – ĐỐI THỦ (1,1) & Mỗi đối thủ được ghi nhận trong một workspace.\\\hline
+Lưu snapshot & KHÔNG GIAN LÀM VIỆC (0,N) – SNAPSHOT (1,1) & Workspace có nhiều bản sao lưu; mỗi bản sao lưu thuộc đúng một workspace.\\\hline
+Tham gia & KHÁCH HÀNG (0,N) – HỘI THOẠI (0,1) & Một khách hàng có thể có nhiều hội thoại; một hội thoại gắn với tối đa một khách hàng (có thể chưa xác định khách hàng).\\\hline
+Chứa (quan hệ xác định) & HỘI THOẠI (0,N) – TIN NHẮN (1,1) & Một hội thoại có nhiều tin nhắn; tin nhắn không tồn tại nếu không có hội thoại.\\\hline
+Có quảng cáo & CHIẾN DỊCH (0,N) – QUẢNG CÁO (0,1) & Quảng cáo có thể gắn với một chiến dịch hoặc không gắn chiến dịch nào.\\\hline
+Bao gồm & CHIẾN DỊCH (0,N) – BÀI VIẾT (0,1) & Chiến dịch có nhiều bài viết; bài chưa gắn chiến dịch vẫn được lưu độc lập.\\\hline
+Lập lịch & BÀI VIẾT (0,N) – KẾ HOẠCH ĐĂNG (0,1) & Một bài viết có thể được lên lịch nhiều lần; mỗi kế hoạch gắn với tối đa một bài viết.\\\hline
+Tạo kế hoạch & NGƯỜI DÙNG (0,N) – KẾ HOẠCH ĐĂNG (1,1) & Mỗi kế hoạch đăng do đúng một người dùng tạo.\\\hline
+Xử lý duyệt & NGƯỜI DÙNG (0,N) – KẾ HOẠCH ĐĂNG (0,N) & Lưu từng lần duyệt hoặc từ chối, kèm thuộc tính Quyết định, Lý do và Thời điểm. Một kế hoạch có thể qua nhiều lần duyệt khi bị từ chối rồi gửi lại.\\\hline
+Chọn nơi đăng & KẾ HOẠCH ĐĂNG (1,N) – TÀI KHOẢN KẾT NỐI (0,N) & Mỗi kế hoạch phải chọn ít nhất một nơi đăng; một nơi đăng có thể nằm trong nhiều kế hoạch.\\\hline
+Phát sinh lượt & KẾ HOẠCH ĐĂNG (0,N) – LƯỢT ĐĂNG (1,1) & Kế hoạch chỉ sinh lượt đăng sau khi được duyệt, nên có thể chưa có lượt nào; mỗi lượt đăng thuộc đúng một kế hoạch.\\\hline
+Đăng lên & TÀI KHOẢN KẾT NỐI (0,N) – LƯỢT ĐĂNG (1,1) & Mỗi lượt đăng nhắm đến đúng một nơi đăng.\\\hline
+Đo bài & BÀI VIẾT (0,N) – SỐ LIỆU HIỆU SUẤT (0,1) & Bản ghi số liệu hiệu suất có thể gắn với một bài viết.\\\hline
+Đo tài khoản & TÀI KHOẢN KẾT NỐI (0,N) – SỐ LIỆU HIỆU SUẤT (0,1) & Bản ghi số liệu hiệu suất có thể gắn với một tài khoản.\\\hline
+Thông báo & KẾ HOẠCH ĐĂNG (0,N) – THÔNG BÁO DUYỆT BÀI (1,1) & Mỗi thông báo duyệt gắn với đúng một kế hoạch đăng.\\\hline
+Nhận thư & NGƯỜI DÙNG (0,N) – THÔNG BÁO DUYỆT BÀI (1,1) & Mỗi thông báo có đúng một người nhận.\\\hline
+Đọc bài & KẾ HOẠCH ĐĂNG (0,N) – TÁC VỤ RPA (0,1) & Tác vụ đọc bài gắn với một kế hoạch; các tác vụ như chụp Dashboard không gắn kế hoạch nào.\\\hline
+Cấp dữ liệu & TÁC VỤ RPA (0,N) – THÔNG BÁO DUYỆT BÀI (0,1) & Một kết quả đọc bài có thể dùng cho nhiều thông báo (nhiều người nhận).\\\hline
+Có lần chạy & WORKFLOW (0,N) – LẦN CHẠY WORKFLOW (1,1) & Mỗi lần chạy thuộc đúng một workflow.\\\hline
+Gửi yêu cầu & NGƯỜI DÙNG (0,N) – YÊU CẦU AI (1,1) & Mỗi yêu cầu AI do đúng một người dùng gửi.\\\hline
+Ngữ cảnh chiến dịch & CHIẾN DỊCH (0,N) – YÊU CẦU AI (0,1) & Yêu cầu AI có thể dùng một chiến dịch làm bối cảnh.\\\hline
+Ngữ cảnh Page & TÀI KHOẢN KẾT NỐI (0,N) – YÊU CẦU AI (0,1) & Yêu cầu AI có thể dùng một Page làm bối cảnh.\\\hline
+Sinh phương án & YÊU CẦU AI (0,3) – PHƯƠNG ÁN AI (1,1) & Mỗi yêu cầu sinh tối đa ba phương án (có thể không có nếu AI lỗi).\\\hline
+Chọn sử dụng & NGƯỜI DÙNG (0,N) – PHƯƠNG ÁN AI (0,1) & Ghi lại người đã chọn phương án và Thời điểm chọn. Việc chọn không có nghĩa là bài đã được duyệt hay đã đăng.\\\hline
+Nhập số liệu & TÀI KHOẢN KẾT NỐI (0,N) – ĐỢT NHẬP SỐ LIỆU (1,1) & Mỗi đợt nhập số liệu thuộc đúng một nơi đăng.\\\hline
+Chứa dòng & ĐỢT NHẬP SỐ LIỆU (0,N) – SỐ LIỆU BÀI TRONG KỲ (1,1) & Mỗi đợt nhập có nhiều dòng số liệu, mỗi dòng ứng với một bài (tối đa 30 bài).\\\hline
+Phân tích & ĐỢT NHẬP SỐ LIỆU (0,N) – LẦN PHÂN TÍCH AI (1,1) & Một đợt nhập có thể được phân tích nhiều lần; mỗi lần phân tích dựa trên đúng một đợt.\\\hline
+Kiểm tra & TỪ KHÓA (0,N) – LẦN KIỂM TRA THỨ HẠNG (1,1) & Mỗi lần kiểm tra thứ hạng thuộc đúng một từ khóa.\\\hline
+Đặt chỉ tiêu & TÀI KHOẢN KẾT NỐI (0,N) – CHỈ TIÊU (1,1) & Một tài khoản có thể có nhiều chỉ tiêu; mỗi chỉ tiêu thuộc đúng một tài khoản.\\\hline
+Kiểm tra chỉ tiêu & CHỈ TIÊU (0,N) – LẦN KIỂM TRA CHỈ TIÊU (1,1) & Mỗi chỉ tiêu được kiểm tra nhiều lần theo lịch.\\\hline
+Sinh bài bổ sung & LẦN KIỂM TRA CHỈ TIÊU (0,1) – BÀI VIẾT (0,1) & Lần kiểm tra chưa đạt sinh ra một bài bổ sung chờ duyệt; lần đạt thì không sinh bài.\\\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Ràng buộc và ánh xạ dữ liệu}
+
+\begin{itemize}
+\item Các bảng danh mục dùng khóa ghép gồm workspace\_id và id , để dữ liệu của các workspace không lẫn vào nhau. Các bảng tác vụ (lượt đăng, tác vụ RPA, phân tích AI… ) dùng khóa UUID và khóa ngoại phù hợp.
+\item Kế hoạch đăng và lượt đăng được tách riêng: bài chưa duyệt thì chưa có lượt đăng; khi duyệt, hệ thống mới tạo các lượt đăng theo phiên bản của kế hoạch.
+\item Một số quan hệ giữa bài viết, kế hoạch và Page được lưu bằng bản chụp JSON hoặc mã định danh, không phải mọi đường nối trong ERD đều là khóa ngoại thật trong cơ sở dữ liệu. Khi cần thêm quan hệ, nhóm bổ sung bằng migration và cập nhật phần kiểm tra dữ liệu cho đồng bộ.
+\item Trước khi gửi email, n8n phải đối chiếu lại điều kiện hiện tại của bài (phiên bản, trạng thái, người nhận), vì một kết quả đọc của RPA có thể dùng cho nhiều thông báo.\end{itemize}
+
+\subsubsection{Thiết kế chi tiết bên trong}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{hinh_moi_3/hinh_class_moi.png}
+\caption{Class Diagram}\label{fig:legacy25}
+\end{figure}
+
+
+Hình \ref{fig:legacy25} là sơ đồ lớp mức logic của hệ thống. Các lớp dữ liệu tiếp thị nội bộ (khách hàng, hội thoại, tin nhắn, từ khóa, lần kiểm tra thứ hạng, đối thủ) chỉ có thao tác thêm, sửa, xem đơn giản, có thuộc tính như trong ERD nên không vẽ lại. Mô tả các lớp như sau:
+
+1. \textbf{Lớp Workspace} : Không gian làm việc của một nhóm; mọi dữ liệu nghiệp vụ đều thuộc một workspace.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item name: String (Public)
+\item timezone: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item createSnapshot(by: User) : Snapshot\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp User, Snapshot, AuditLog, Channel, ConnectedAccount, Campaign, Workflow\end{itemize}
+
+2. \textbf{Lớp User} : Người dùng hệ thống. Vai trò Admin, Manager, Editor, Viewer được lưu trong thuộc tính role.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item fullName: String (Public)
+\item email: String (Public)
+\item passwordHash: String (Private)
+\item role: Role (Public)
+\item status: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item hasPermission(action: String) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)
+\item Association với lớp PublishingPlan, ApprovalDecision, AiGenerationRequest\end{itemize}
+
+3. \textbf{Lớp Snapshot} : Bản sao lưu dữ liệu workspace để khôi phục khi cần.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item version: Integer (Public)
+\item createdAt: DateTime (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item restore(by: User, currentVersion: Integer) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)\end{itemize}
+
+4. \textbf{Lớp AuditLog} : Nhật ký các thao tác quan trọng.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item actorId: UUID (Public)
+\item action: String (Public)
+\item target: String (Public)
+\item result: String (Public)
+\item createdAt: DateTime (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)\end{itemize}
+
+5. \textbf{Lớp Channel} : Danh mục kênh nội bộ, không chứa token và không dùng để đăng bài.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item name: String (Public)
+\item platform: String (Public)
+\item url: String (Public)
+\item ownerName: String (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)\end{itemize}
+
+6. \textbf{Lớp ConnectedAccount} : Page, tài khoản mạng xã hội hoặc website đã kết nối; khóa truy cập được mã hóa.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item platform: String (Public)
+\item displayName: String (Public)
+\item baseUrl: String (Public)
+\item gaPropertyId: String (Public)
+\item encryptedCredential: String (Private)
+\item status: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item canPublish(mediaType: String) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)
+\item Composition với lớp MetricBatch, MetricTarget, PerformanceMetric
+\item Association với lớp Delivery\end{itemize}
+
+7. \textbf{Lớp Campaign} : Chiến dịch tiếp thị.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item name: String (Public)
+\item startDate: Date (Public)
+\item endDate: Date (Public)
+\item budget: Decimal (Public)
+\item status: String (Public)
+\item version: Integer (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item updateStatus(status: String) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)
+\item Composition với lớp CampaignBrief
+\item Aggregation với lớp PostDraft, Ad\end{itemize}
+
+8. \textbf{Lớp CampaignBrief} : Phần mô tả chiến dịch, dùng làm đầu vào cho AI gợi ý đề cương.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item goal: String (Public)
+\item productInfo: String (Public)
+\item audience: String (Public)
+\item message: String (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Campaign\end{itemize}
+
+9. \textbf{Lớp Ad} : Thông tin quảng cáo ghi nhận nội bộ.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item name: String (Public)
+\item budget: Decimal (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Aggregation với lớp Campaign\end{itemize}
+
+10. \textbf{Lớp PostDraft} : Bài soạn, có thể sửa nhiều lần trước khi gửi duyệt.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item content: String (Public)
+\item mediaUrls: List<String> (Public)
+\item scheduledAt: DateTime (Public)
+\item version: Integer (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item saveDraft() : Boolean
+\item submitForApproval(by: User) : PublishingPlan\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Aggregation với lớp Campaign
+\item Association với lớp PublishingPlan
+\item Association với lớp TargetCheck\end{itemize}
+
+11. \textbf{Lớp PublishingPlan} : Kế hoạch đăng: nội dung, Page đích, giờ đăng, trạng thái (pending, scheduled, rejected, cancelled) và phiên bản.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item contentSnapshot: JSON (Public)
+\item targets: List<UUID> (Public)
+\item scheduledAt: DateTime (Public)
+\item status: PlanStatus (Public)
+\item version: Integer (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item approve(by: User, version: Integer) : List<Delivery>
+\item reject(by: User, reason: String) : Boolean
+\item resubmit(newTime: DateTime) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Association với lớp User, PostDraft
+\item Composition với lớp ApprovalDecision, Delivery, ApprovalMessage\end{itemize}
+
+12. \textbf{Lớp ApprovalDecision} : Một lần duyệt hoặc từ chối kế hoạch đăng.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item decision: String (Public)
+\item reason: String (Public)
+\item decidedAt: DateTime (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp PublishingPlan
+\item Association với lớp User\end{itemize}
+
+13. \textbf{Lớp Delivery} : Một lượt đăng lên một nơi đăng; trạng thái gồm queued, running, published, failed, unknown, cancelled.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item runAt: DateTime (Public)
+\item status: DeliveryStatus (Public)
+\item providerPostId: String (Public)
+\item error: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item claim(workerId: String) : Boolean
+\item markPublished(postId: String)
+\item markFailed(error: String)
+\item markUnknown()
+\item cancelIfOverdue(now: DateTime) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp PublishingPlan
+\item Association với lớp ConnectedAccount\end{itemize}
+
+14. \textbf{Lớp ApprovalMessage} : Thông báo duyệt bài chờ gửi qua email.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item planVersion: Integer (Public)
+\item recipientEmail: String (Public)
+\item status: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item markSending()
+\item markSent()
+\item cancel()\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp PublishingPlan
+\item Association với lớp RpaRun\end{itemize}
+
+15. \textbf{Lớp RpaRun} : Một việc của RPA Worker: đọc bài, chụp Dashboard hoặc xuất CSV.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item type: String (Public)
+\item planVersion: Integer (Public)
+\item status: String (Public)
+\item resultJson: JSON (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item saveResult(data: JSON) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Association với lớp ApprovalMessage\end{itemize}
+
+16. \textbf{Lớp Workflow} : Cấu hình một workflow tự động hóa.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item name: String (Public)
+\item status: String (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workspace (thuộc về Workspace)
+\item Composition với lớp WorkflowRun\end{itemize}
+
+17. \textbf{Lớp WorkflowRun} : Một lần chạy của workflow.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item status: String (Public)
+\item result: String (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp Workflow\end{itemize}
+
+18. \textbf{Lớp AiGenerationRequest} : Một lần người dùng nhờ AI gợi ý nội dung bài hoặc đề cương chiến dịch.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item type: String (Public)
+\item inputSnapshot: JSON (Public)
+\item model: String (Public)
+\item status: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item validateOutput(json: JSON) : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Association với lớp User
+\item Composition với lớp AiSuggestion\end{itemize}
+
+19. \textbf{Lớp AiSuggestion} : Một phương án AI trả về (tối đa ba phương án cho mỗi yêu cầu).
+
+Các thuộc tính:
+
+\begin{itemize}
+\item order: Integer (Public)
+\item content: String (Public)
+\item selectedAt: DateTime (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item select(by: User)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp AiGenerationRequest\end{itemize}
+
+20. \textbf{Lớp MetricBatch} : Một đợt nhập số liệu Facebook Page theo kỳ (tối đa 30 bài).
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item periodStart: Date (Public)
+\item periodEnd: Date (Public)
+\item timezone: String (Public)
+\item source: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item computeKpis() : List<Fact>\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp ConnectedAccount (thuộc về ConnectedAccount)
+\item Composition với lớp MetricRow, AnalysisRun\end{itemize}
+
+21. \textbf{Lớp MetricRow} : Số liệu của một bài trong đợt nhập.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item providerPostId: String (Public)
+\item counts: JSON (Public)\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp MetricBatch\end{itemize}
+
+22. \textbf{Lớp AnalysisRun} : Một lần AI phân tích đợt số liệu dựa trên các số liệu làm căn cứ do hệ thống tính.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item facts: JSON (Public)
+\item report: JSON (Public)
+\item model: String (Public)
+\item promptVersion: String (Public)
+\item status: String (Public)\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item validateFactIds() : Boolean\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp MetricBatch\end{itemize}
+
+23. \textbf{Lớp PerformanceMetric} : Một chỉ số đo được, ví dụ số lượt truy cập website trong ngày.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item metricType: String (Public)
+\item value: Decimal (Public)
+\item measuredAt: DateTime (Public)
+\item source: String (Public)
+\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp ConnectedAccount (thuộc về ConnectedAccount).
+\end{itemize}
+
+24. \textbf{Lớp MetricTarget} : Chỉ tiêu do người quản lý đặt.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item metricType: String (Public)
+\item targetValue: Decimal (Public)
+\item checkSchedule: String (Public)
+\item enabled: Boolean (Public)
+\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item isReached(value: Decimal) : Boolean
+\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp ConnectedAccount (thuộc về ConnectedAccount).
+\item Composition với lớp TargetCheck.
+\end{itemize}
+
+25. \textbf{Lớp TargetCheck} : Một lần so số liệu với chỉ tiêu.
+
+Các thuộc tính:
+
+\begin{itemize}
+\item id: UUID (Public)
+\item checkedAt: DateTime (Public)
+\item actualValue: Decimal (Public)
+\item reached: Boolean (Public)
+\item aiComment: String (Public)
+\end{itemize}
+
+Phương thức:
+
+\begin{itemize}
+\item createExtraPost() : PostDraft. Chỉ tạo bài khi chưa đạt, bài ở trạng thái chờ duyệt.
+\end{itemize}
+
+Mối quan hệ tham gia:
+
+\begin{itemize}
+\item Composition với lớp MetricTarget (thuộc về MetricTarget).
+\item Association với lớp PostDraft.
+\end{itemize}
+
+\subsubsection{Sơ đồ tuần tự}\label{sec:sequence}
+Sơ đồ tuần tự cho biết các thành phần gọi nhau theo thứ tự nào. Nhóm chọn ba quy trình quan trọng nhất để vẽ: duyệt bài, tự động đăng bài và theo dõi chỉ tiêu. Các hình đọc từ trên xuống dưới. Mũi tên nét liền là yêu cầu, mũi tên nét đứt là kết quả trả về hoặc thông báo. Khung \textbf{alt} chứa các trường hợp mà mỗi lần chỉ xảy ra một, khung \textbf{opt} là phần chỉ chạy khi điều kiện đúng.
+
+\Needspace{0.85\textheight}
+\paragraph{Duyệt bài}
+Hình~\ref{fig:seq-duyet-bai} mô tả những gì xảy ra từ lúc người duyệt mở bài đến khi quyết định được lưu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{figures/sequence_1_duyet_bai.png}
+\caption{Sơ đồ tuần tự duyệt bài}
+\label{fig:seq-duyet-bai}
+\end{figure}
+
+Ở bước 8, giao diện gửi kèm phiên bản mà người duyệt đã đọc. Máy chủ so phiên bản này với bản đang lưu ở bước 10 và 11. Nếu bài đã bị sửa, đã có người khác xử lý hoặc đã quá giờ đăng thì quyết định không được lưu, người duyệt phải tải lại bài. Nếu bài còn chờ và được duyệt, máy chủ lưu quyết định cùng lúc với việc tạo các lượt đăng. Nếu bài bị từ chối, máy chủ lưu lý do để người soạn sửa.
+
+\paragraph{Tự động đăng bài}
+Hình~\ref{fig:seq-dang-bai} mô tả một lần Publishing Worker tìm thấy bài cần đăng. Nếu không có bài nào đến giờ, worker dừng và chờ lần quét sau.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{figures/sequence_2_tu_dong_dang_bai.png}
+\caption{Sơ đồ tuần tự tự động đăng bài}
+\label{fig:seq-dang-bai}
+\end{figure}
+
+Ở bước 1, worker khóa lượt đăng để worker khác không lấy trùng. Sau khi đổi trạng thái sang ``Đang đăng'', worker xem bài đã trễ bao lâu so với giờ hẹn. Nếu trễ quá hai phút, lượt đăng bị hủy. Nếu còn kịp, worker chuyển bài cho bộ kết nối để gọi API của mạng xã hội hoặc website.
+
+Kết quả có ba trường hợp. Đăng thành công thì hệ thống lưu mã bài. Nền tảng báo lỗi thì hệ thống lưu lý do. Không nhận được phản hồi thì bài có thể đã lên hoặc chưa, nên hệ thống để trạng thái ``Chưa rõ'' và chờ người quản lý kiểm tra, không tự đăng lại.
+
+\paragraph{Theo dõi chỉ tiêu và viết bài bổ sung}
+Hình~\ref{fig:seq-chi-tieu} mô tả một lần kiểm tra số lượt truy cập website. Để hình gọn hơn, giao diện web và máy chủ được gộp chung thành hệ thống.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{figures/sequence_3_theo_doi_chi_tieu.png}
+\caption{Sơ đồ tuần tự theo dõi chỉ tiêu và viết bài bổ sung}
+\label{fig:seq-chi-tieu}
+\end{figure}
+
+Trong phương án mở rộng này, hệ thống sẽ lấy số lượt truy cập từ Google Analytics theo lịch, tính chỉ số rồi nhờ Gemini viết nhận xét. Phần mềm hiện chưa có kết nối Google Analytics; AI Analysis hiện dùng số liệu Facebook do người dùng nhập hoặc tải lên.
+
+Theo thiết kế, hệ thống sẽ so sánh số liệu với chỉ tiêu; nếu chưa đạt, AI có thể tạo bản nháp để người quản lý xem xét. Luồng tự động này chưa được hiện thực. Trong phần mềm hiện tại, người dùng chủ động nhập số liệu và yêu cầu AI phân tích; việc duyệt và đăng vẫn do người có quyền thực hiện.
+
+\subsubsection{Thiết kế giao diện}\label{sec:interface}
+
+Các hình dưới đây là ảnh chụp giao diện trong môi trường thử nghiệm ngày 19/12/2026. PostgreSQL đang hoạt động; Facebook Page, Instagram Professional và Threads hiển thị trạng thái kết nối tại thời điểm chụp. Ảnh chỉ phản ánh dữ liệu và cấu hình lúc chụp. Màn hình AI Analysis ghi migration 012 chưa được áp dụng, nên thời điểm đó chưa lưu được báo cáo phân tích theo kỳ.
+
+\paragraph{Liên kết tài khoản}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_ket_noi.jpg}
+\caption{Facebook Page, Instagram Professional và Threads đã kết nối trong dự án}\label{fig:ui-ket-noi}
+\end{figure}
+
+Màn hình xác nhận danh tính các tài khoản mạng xã hội bằng thông tin nhận từ nền tảng. Ảnh chụp ghi nhận Facebook Page ``ITM - Innovative Tiny Minds'' cùng tài khoản ``itm.hcmut'' trên Instagram và Threads ở trạng thái đã kết nối. Các nền tảng khác được ghi rõ là chưa hỗ trợ kết nối.
+\paragraph{Tổng quan}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_tong_quan.jpg}
+\caption{Giao diện trang Tổng quan dự án}\label{fig:legacy26}
+\end{figure}
+
+Màn hình Tổng quan đưa số bài cần xử lý và trạng thái lượt đăng lên đầu. Mỗi chỉ số có ghi thời gian đo và nguồn. Thiếu dữ liệu thì màn hình báo thiếu, không tự đoán số.
+
+\paragraph{Quản lý chiến dịch và AI đề cương}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_chien_dich.jpg}
+\caption{Giao diện quản lý chiến dịch}\label{fig:legacy27}
+\end{figure}
+
+Màn hình có danh sách chiến dịch và form để tạo hoặc sửa. Người dùng nhập mô tả, AI đưa ra các đề cương để chọn. Trạng thái chiến dịch do người dùng tự đổi.
+
+\paragraph{Composer và AI gợi ý nội dung}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_composer.jpg}
+\caption{Giao diện trình soạn bài và xem trước nền tảng}\label{fig:legacy28}
+\end{figure}
+
+Màn hình soạn bài có chỗ viết, phần xem trước và nơi chọn Page. Gợi ý của AI chỉ vào bài sau khi người dùng chọn. Người dùng xem lại nội dung và giờ đăng rồi mới gửi duyệt.
+
+\paragraph{Bảng duyệt và lịch nội dung}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.48\linewidth}\centering
+\includegraphics[width=\linewidth,height=.42\textheight,keepaspectratio]{figures/ui_duyet_bai.jpg}
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}\centering
+\includegraphics[width=\linewidth,height=.42\textheight,keepaspectratio]{figures/ui_lich_noi_dung.jpg}
+\end{minipage}
+\caption{Giao diện bảng duyệt bài chờ duyệt và lịch nội dung}\label{fig:legacy29}
+\end{figure}
+
+Bảng duyệt cho thấy trạng thái, phiên bản và lịch sử của từng bài. Nút duyệt và từ chối chỉ hiện với người có quyền. Email duyệt là phần mở rộng; khi chưa cấu hình SMTP và workflow, người duyệt mở bài trực tiếp từ giao diện.
+
+\paragraph{Workflow và RPA}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_workflow_rpa.jpg}
+\caption{Giao diện Workflow và RPA}\label{fig:legacy30}
+\end{figure}
+
+Màn hình minh họa khu vực cấu hình và theo dõi workflow/RPA. Trạng thái hiển thị trên giao diện không đồng nghĩa worker hoặc workflow email đang hoạt động; các thành phần này cần được cấu hình và khởi chạy riêng.
+
+\paragraph{AI Analysis theo kỳ}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_ai_analysis.jpg}
+\caption{Giao diện AI Analysis theo kỳ}\label{fig:legacy31}
+\end{figure}
+
+Người dùng đi theo bốn bước: nhập số liệu, xem chỉ số, xem trước dữ liệu gửi cho AI và đọc nhận xét. Mỗi nhận xét đều ghi dựa trên số nào. AI bị lỗi thì các chỉ số đã tính vẫn xem được.
+
+Một số màn hình danh mục và dữ liệu nội bộ chỉ phục vụ quản lý thông tin trong workspace. Chúng không tạo kết nối thật tới hệ thống quảng cáo, CRM, dịch vụ SEO hoặc nền tảng hội thoại bên ngoài.
+
+
+\subsection{Kết chương}
+
+Chương này mô tả thiết kế quy trình và dữ liệu cho hệ thống, trong đó vòng đời nội dung, phê duyệt và đăng bài là trọng tâm. Các sơ đồ Google Analytics, email tự động và một số tác vụ RPA là phương án mở rộng, không phải chức năng đang vận hành. Chương 6 đối chiếu thiết kế với phần đã hiện thực và kết quả kiểm thử.
+
+\clearpage
+
+\section{HIỆN THỰC VÀ KIỂM THỬ}\label{sec:6}
+
+Chương này trình bày phần đã hiện thực và cách kiểm tra phần mềm. Trước hết, chương mô tả xác thực, phân quyền, lưu nội dung, phê duyệt, phiên bản và lịch đăng; tiếp đó là phạm vi adapter Facebook, Instagram và Threads, cùng điều kiện sử dụng AI Analysis và RPA/email. Phần kiểm thử nêu rõ những gì được kiểm tra bằng test tự động, mock hoặc cơ sở dữ liệu thử nghiệm, và phân biệt chúng với thao tác trên tài khoản thật. Các tính năng chưa có tích hợp như quản lý chi phí, lead/conversion, ROI/ROAS và thu thập KPI đa kênh không được tính vào kết quả. Chương 7 tổng hợp kết quả, giới hạn và hướng phát triển.
+
+\subsection{Hiện thực quy trình nội dung}
+\label{sec:6.1}
+
+Đăng nhập, phiên cookie, CSRF và phân quyền được xử lý ở backend. Workspace lưu dữ liệu quan hệ trong PostgreSQL; thay đổi trạng thái và phiên bản được ghi để có thể truy nguyên. Editor có thể soạn và gửi duyệt; Admin/Manager mới được duyệt hoặc từ chối. Gửi duyệt không tự tạo lượt đăng; lượt chỉ được sinh sau quyết định duyệt. Đây là điểm kiểm soát của luồng IA: hệ thống tự thực hiện các bước có quy tắc rõ ràng, còn quyết định xuất bản vẫn do người có quyền đưa ra.
+
+\subsubsection{Phiên bản và phê duyệt}
+\label{sec:6.1.1}
+
+Mỗi lần sửa kế hoạch tăng version. Delivery gắn với version, vì vậy worker bỏ qua delivery cũ khi nội dung đã sửa. Bài bị từ chối cần có lý do; khi gửi lại, bài trở về trạng thái chờ duyệt và phải được duyệt lần nữa. Các thao tác có ảnh hưởng được ghi vào lịch sử.
+
+\subsubsection{Kết nối và đăng bài}
+\label{sec:6.1.2}
+
+\begin{table}[H]
+\centering
+\caption{Phạm vi adapter mạng xã hội trong dự án}
+\label{tab:6-1}
+\fontsize{10.5bp}{13bp}\selectfont
+\setlength{\tabcolsep}{4bp}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|p{70bp}|p{165bp}|p{174bp}|}
+\hline
+Nền tảng & Đã hiện thực & Giới hạn hiện tại\\\hline
+Facebook Page & Liên kết/kiểm tra Page, đọc và quản lý bài, đăng chữ/ảnh; Publishing Worker theo lịch. & Cần Page token và quyền Meta phù hợp; worker opt-in.\\\hline
+Instagram & Phát hiện tài khoản Professional liên kết và đăng ảnh JPEG ngay. & Chưa có đọc bài hoặc lịch worker; media phải được Meta truy cập công khai.\\\hline
+Threads & OAuth, đăng văn bản và ảnh JPG ngay. & Chưa có đọc/sửa/xóa bài hoặc lịch worker.\\\hline
+Website/Google Analytics & Chưa có adapter thật. & Chỉ là hướng mở rộng, không nằm trong kết quả dự án.\\\hline
+\end{tabular}
+\end{table}
+
+API đăng ngay lưu yêu cầu và biên nhận để chống gửi lặp do thao tác lặp trong thời gian ngắn. Khi timeout khiến kết quả không rõ, hệ thống không tự retry; người dùng cần đối chiếu bài trên nền tảng. Test adapter dùng mock để kiểm tra thành công, quyền thiếu và lỗi provider mà không tạo bài thật.
+
+\subsubsection{Lịch đăng}
+\label{sec:6.1.3}
+
+Kế hoạch và delivery được lưu trong PostgreSQL. Worker được bật riêng bằng cấu hình và hiện chỉ hỗ trợ Facebook. Nó claim delivery của version hiện tại bằng khóa giao dịch; lượt quá hạn bị hủy, còn lượt đang chạy hoặc chưa rõ kết quả không tự đăng lại. Instagram và Threads chỉ có đăng ngay trong phạm vi hiện tại.
+
+\subsection{AI trong quy trình tiếp thị}
+\label{sec:6.2}
+
+AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV theo kỳ. Backend kiểm tra đầu vào, tính KPI/facts rồi mới tạo payload gửi Gemini; thiếu mẫu số thì kết quả để trống kèm lý do. AI chỉ diễn giải các facts đã tính và không tự thay đổi nội dung, lịch hay ngân sách. Migration 012 và cấu hình provider phải sẵn sàng mới dùng được đầy đủ phần lưu báo cáo. Dữ liệu demo không được xem là số liệu thật của Page.
+
+\subsection{RPA và workflow email}
+\label{sec:6.3}
+
+Playwright/RPA có thể đọc một số màn hình, chụp Dashboard hoặc xuất CSV khi worker và tài khoản được cấu hình. Workflow n8n trong repository chưa được kích hoạt; gửi email thật còn cần PostgreSQL credential, SMTP credential và cấu hình người nhận. RPA không duyệt bài và không đăng lên mạng xã hội. Vì vậy, các chức năng này được xem là phần mở rộng thử nghiệm, không phải điều kiện của luồng đăng bài chính.
+
+\subsection{Kế hoạch kiểm thử và bằng chứng}
+\label{sec:6.4}
+
+Kiểm thử tự động dùng Node.js test runner. Các test adapter mạng xã hội và AI mô phỏng phản hồi provider; test PostgreSQL chạy trong schema tạm để không sửa dữ liệu workspace. Đăng bài thật chỉ thực hiện khi người dùng chủ động xác nhận trên tài khoản thử, không chạy như một phần của test tự động.
+
+\begin{table}[H]
+\centering
+\caption{Các nhóm kiểm thử và bằng chứng cần ghi nhận}
+\label{tab:6-2}
+\fontsize{10.5bp}{13bp}\selectfont
+\setlength{\tabcolsep}{3bp}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|p{73bp}|p{167bp}|p{175bp}|}
+\hline
+Nhóm & Nội dung kiểm tra & Bằng chứng\\\hline
+Đăng nhập và quyền & Sai thông tin, hết phiên, CSRF, vai trò không đủ quyền. & HTTP status, trạng thái phiên và test RBAC.\\\hline
+Phê duyệt & Gửi duyệt, duyệt/từ chối, lý do, sửa version và gửi lại. & Trạng thái kế hoạch, audit và delivery theo version.\\\hline
+Publishing Facebook & Claim, quá hạn, lỗi provider, timeout chưa rõ và chống gửi lặp. & Test mock, delivery history và đối chiếu Page khi chạy thử có xác nhận.\\\hline
+Instagram/Threads & Quyền tài khoản, định dạng media và phản hồi publish. & Test mock và biên nhận; publish thật chỉ theo thao tác được chấp thuận.\\\hline
+PostgreSQL & Migration, lưu workspace, version và rollback giao dịch lỗi. & Integration test trong schema tạm và kết quả migration.\\\hline
+AI Analysis & CSV sai, dữ liệu thiếu, KPI, preview payload và lỗi provider. & Test tính toán, facts và lỗi API; không dùng dữ liệu demo làm kết quả thật.\\\hline
+RPA/email & Luồng đọc bài, SMTP và trạng thái chưa rõ. & Kiểm thử riêng sau cấu hình; workflow mặc định chưa active.\\\hline
+\end{tabular}
+\end{table}
+
+Kết quả cần báo cáo theo từng trường hợp chạy thực tế. Các màn hình giao diện ở Chương 5 là bằng chứng về trạng thái UI tại thời điểm chụp, không thay thế log kiểm thử API, database hoặc dịch vụ bên ngoài.
+
+\subsection{Kết chương}
+\label{sec:6.8}
+
+Dự án hiện thực được luồng cốt lõi từ xác thực, lưu nội dung, kiểm soát phê duyệt đến đăng bài theo các mức hỗ trợ từng nền tảng. Worker lịch hiện chỉ xử lý Facebook. AI Analysis cần migration và cấu hình provider; n8n cùng luồng email chưa được bật mặc định. Các giới hạn này được dùng làm căn cứ đánh giá ở Chương 7.
+
+\clearpage
+\label{sec:7}
+
+\section{TỔNG KẾT}
+
+Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ban đầu với kết quả thiết kế, hiện thực và kiểm thử. Chương nêu những giới hạn còn lại, gồm phạm vi hỗ trợ khác nhau giữa các nền tảng và các thành phần cần cấu hình, rồi đề xuất thứ tự phát triển tiếp theo. Phần kết luận chỉ rút ra nhận định từ bằng chứng đã trình bày, không suy rộng thành hiệu quả kinh doanh khi chưa có dữ liệu thực địa.
+
+\subsection{Kết quả}
+\label{sec:7.1}
+
+Đề tài khảo sát Intelligent Automation và vận dụng các nguyên tắc này trong dự án phần mềm. Thiết kế xác định vai trò, trạng thái, phiên bản và các điểm cần con người phê duyệt. Dự án hiện có xác thực và phân quyền, lưu trữ PostgreSQL, quy trình soạn và phê duyệt nội dung, lịch sử, các adapter mạng xã hội với phạm vi hỗ trợ riêng, cùng worker đăng Facebook theo lịch khi được cấu hình. AI Analysis được thiết kế theo nguyên tắc backend tính KPI trước, sau đó AI diễn giải kết quả. Đây là kết quả về thiết kế và hiện thực phần mềm; chưa có dữ liệu thực địa để kết luận về hiệu quả kinh doanh.
+
+\subsection{Giới hạn}
+\label{sec:7.2}
+
+\begin{itemize}
+\item Hệ thống hiện phục vụ một workspace, chưa phải dịch vụ đa tổ chức.
+\item Worker lịch chỉ đăng Facebook. Instagram chỉ đăng ảnh JPEG ngay; Threads hỗ trợ đăng văn bản/ảnh ngay nhưng chưa có đọc bài hoặc lịch worker.
+\item AI Analysis phụ thuộc migration, cấu hình Gemini và số liệu đầu vào do người dùng cung cấp; chưa tự đồng bộ Facebook Insights.
+\item Workflow n8n chưa active và email thật chưa được xác nhận; RPA phụ thuộc cấu hình trình duyệt và tài khoản.
+\item Chưa có tích hợp để quản lý chi phí thực tế, lead/conversion, ROI/ROAS, thu thập KPI tự động đa kênh, Google Analytics, quảng cáo, CRM, SEO hoặc đăng lên website.
+\item Chưa có đánh giá định lượng về thời gian tiết kiệm, tỷ lệ lỗi hay tác động đến hiệu suất chiến dịch.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+\label{sec:7.3}
+
+Ưu tiên tiếp theo là hoàn thiện kiểm thử tích hợp và giám sát lỗi đăng; sau đó mới mở worker lịch cho nền tảng có API hỗ trợ ổn định. AI cần được đánh giá bằng bộ dữ liệu có nguồn và tiêu chí chất lượng rõ ràng. n8n/RPA chỉ nên kích hoạt sau khi cấu hình email, tài khoản đọc và quy trình khôi phục lỗi được kiểm tra. Các tích hợp website, analytics, CRM và quảng cáo là hướng nghiên cứu riêng, không mở rộng trước khi luồng nội dung cốt lõi vận hành tin cậy.
+
+\subsection{Kết luận}
+\label{sec:7.4}
+
+Đề tài vận dụng Intelligent Automation vào quy trình quản trị nội dung tiếp thị số bằng cách kết hợp quy tắc nghiệp vụ, worker và adapter API; AI hỗ trợ người dùng ở các bước phù hợp. Dự án cho thấy các tác vụ có điều kiện rõ ràng có thể được xử lý tự động, trong khi phê duyệt và quyết định xuất bản vẫn thuộc về con người. Mức hỗ trợ khác nhau giữa Facebook, Instagram và Threads; các phần chưa tích hợp được xác định là giới hạn hoặc hướng phát triển, không được xem là kết quả đã hoàn thành.
+
+\clearpage
