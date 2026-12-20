@@ -1,0 +1,99 @@
+\documentclass[a4paper,13pt]{extarticle}
+\usepackage{fontspec,graphicx,xcolor,geometry,fancyhdr,float,longtable,array,hyperref,lastpage,needspace,setspace}
+\setmainfont{Times New Roman}
+\geometry{left=25mm,right=21mm,top=30mm,bottom=23mm,headheight=30pt,headsep=10pt,footskip=15mm}
+\setcounter{secnumdepth}{5}
+\setcounter{tocdepth}{3}
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setstretch{1.5}
+\raggedbottom
+\emergencystretch=2em
+\hypersetup{hidelinks}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}
+\fancyhead[R]{\tiny\bfseries BÁO CÁO ĐỒ ÁN\\TIẾP THỊ SỐ ĐA KÊNH}
+\fancyfoot[L]{\tiny Intelligent Automation -- Tiếp thị số đa kênh}
+\fancyfoot[R]{\tiny Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{.4pt}
+\renewcommand{\footrulewidth}{.4pt}
+\fancypagestyle{plain}{
+\fancyhf{}
+\fancyhead[L]{\includegraphics[width=8mm]{figures/report-logo.png}\hspace{5pt}\parbox[b]{.66\linewidth}{\bfseries\footnotesize TRƯỜNG ĐẠI HỌC BÁCH KHOA\\KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}}
+\fancyhead[R]{\tiny\bfseries BÁO CÁO ĐỒ ÁN\\TIẾP THỊ SỐ ĐA KÊNH}
+\fancyfoot[L]{\tiny Intelligent Automation -- Tiếp thị số đa kênh}
+\fancyfoot[R]{\tiny Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{.4pt}
+\renewcommand{\footrulewidth}{.4pt}
+}
+\makeatletter
+\renewcommand\section{\clearpage\@startsection{section}{1}{\z@}{-2ex}{1ex}{\normalfont\Large\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.5ex}{.5ex}{\normalfont\bfseries}}
+\renewcommand\subparagraph{\@startsection{subparagraph}{5}{\z@}{1.2ex}{.5ex}{\normalfont\bfseries}}
+\makeatother
+\newsavebox{\reporttablebox}
+\let\reportsubsection\subsection
+\let\reportsubsubsection\subsubsection
+\let\reportparagraph\paragraph
+\let\reportsubparagraph\subparagraph
+\renewcommand{\subsection}{\needspace{5\baselineskip}\reportsubsection}
+\renewcommand{\subsubsection}{\needspace{5\baselineskip}\reportsubsubsection}
+\renewcommand{\paragraph}{\needspace{4\baselineskip}\reportparagraph}
+\renewcommand{\subparagraph}{\needspace{4\baselineskip}\reportsubparagraph}
+\begin{document}
+\begin{titlepage}
+\centering
+\setlength{\fboxrule}{2.2pt}
+\setlength{\fboxsep}{12pt}
+\fbox{\begin{minipage}[c][.91\textheight][c]{.91\textwidth}
+\centering\bfseries
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA\\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\vfill
+\includegraphics[width=4.5cm]{figures/report-logo.png}
+\vfill
+{\Large ĐỒ ÁN PHẦN MỀM\\[5pt] BÁO CÁO ĐỒ ÁN}\\[12pt]
+TÌM HIỂU INTELLIGENT AUTOMATION\\[5pt] VÀ ỨNG DỤNG PHÁT TRIỂN PHẦN MỀM\\[5pt] QUẢN TRỊ TIẾP THỊ SỐ ĐA KÊNH\\[8pt]
+{\normalfont\itshape Studying Intelligent Automation and Applying It to Develop an Omnichannel Digital Marketing Management System}
+\vfill
+\begin{tabular}{rll}
+GVHD: & \mdseries Phan Trung Hiếu & \\[14pt]
+SVTH 1: & \mdseries Trần Vũ Đình Huy & \mdseries 2352415\\
+SVTH 2: & \mdseries Phạm Đăng Khải & \mdseries 2352540\\
+\end{tabular}
+\vspace{12pt}
+
+\begin{tabular}{ccc}
+Chủ tịch hội đồng & Thư ký hội đồng & Ủy viên \\[5pt]
+TS. Lê Thanh Vân & CN. Thi Khắc Quân & CN. Dương Huỳnh Anh Đức
+\end{tabular}
+\vfill
+{\small THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12 NĂM 2026}
+\end{minipage}}
+\end{titlepage}
+\pagestyle{fancy}
+\pagenumbering{roman}
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+Intelligent Automation (IA) kết hợp tự động hóa quy trình, RPA và AI để hỗ trợ các tác vụ lặp lại, đồng thời duy trì sự kiểm soát của con người ở các quyết định có ảnh hưởng. Đề tài nghiên cứu cách áp dụng IA vào tiếp thị số đa kênh qua quá trình phát triển phần mềm. Dự án tập trung vào quản lý tài khoản mạng xã hội, soạn và phê duyệt nội dung, lập lịch Facebook, đăng bài theo khả năng của từng nền tảng và lưu kết quả. Facebook Page, Instagram Professional và Threads được hỗ trợ ở các mức khác nhau. AI có thể gợi ý nội dung và phân tích số liệu người dùng cung cấp khi được cấu hình; worker lịch hiện chỉ đăng Facebook. RPA và email n8n là phần mở rộng, chưa bật mặc định. Dự án chưa quản lý chi phí thực tế, lead/conversion, ROI/ROAS hoặc thu thập KPI tự động đa kênh. Báo cáo trình bày cơ sở IA, yêu cầu, thiết kế, hiện thực, kiểm thử và giới hạn của phần mềm.
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\input{noi-dung.tex}
+\clearpage
+\input{tai-lieu.tex}
+\end{document}
