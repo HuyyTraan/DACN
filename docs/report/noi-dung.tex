@@ -58,7 +58,7 @@ Backend kiểm tra quyền ở mỗi thao tác thay đổi; giao diện ẩn nú
 
 Báo cáo gồm bảy chương. Chương 1 giới thiệu đề tài, mục tiêu và phạm vi; Chương 2 trình bày cơ sở lý thuyết và công nghệ; Chương 3 khảo sát các sản phẩm liên quan; Chương 4 mô tả hệ thống đề xuất, yêu cầu và use case; Chương 5 phân tích và thiết kế; Chương 6 trình bày hiện thực, kiểm thử và vận hành thử nghiệm; Chương 7 tổng kết kết quả, giới hạn và hướng phát triển.
 \section{CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ}
-\setlength{\parskip}{2pt}
+\setlength{\parskip}{0pt}
 
 
 
@@ -154,12 +154,12 @@ Publishing Worker là tiến trình riêng, hiện xử lý các lượt Faceboo
 
 \subsubsection{Dịch vụ ngoài}
 
-Hệ thống gọi Meta Graph API cho Facebook/Instagram và Threads API cho Threads; tài liệu Meta mô tả luồng xuất bản nội dung Instagram (Meta Platforms, n.d.-a; Czuryszkiewicz, 2026). Các thông tin xác thực được giữ ở backend. Website publishing và Google Analytics chưa có adapter thật trong dự án. Mỗi nền tảng có giới hạn về quyền, loại tài khoản và định dạng; backend cần trả lỗi rõ thay vì báo đã kết nối khi chưa xác minh được tài khoản.
+Hệ thống gọi Meta Graph API cho Facebook/Instagram và Threads API cho Threads; tài liệu Meta mô tả luồng xuất bản nội dung Instagram (Czuryszkiewicz, 2026; Meta Platforms, n.d.-a). Các thông tin xác thực được giữ ở backend. Website publishing và Google Analytics chưa có adapter thật trong dự án. Mỗi nền tảng có giới hạn về quyền, loại tài khoản và định dạng; backend cần trả lỗi rõ thay vì báo đã kết nối khi chưa xác minh được tài khoản.
 
 \subsubsection{AI hỗ trợ qua mô hình cục bộ}
 
 Máy chủ gọi mô hình ngôn ngữ trên cùng máy qua Ollama tại địa chỉ \texttt{127.0.0.1}. Trình duyệt chỉ trao đổi với API của ứng dụng. Với AI Analysis, người dùng nhập hoặc tải số liệu Page theo kỳ, backend tính KPI/facts rồi mới tạo payload cho mô hình. Phạm vi dữ liệu và hạn mức được kiểm tra trước khi gọi. Nhận xét là thông tin tham khảo; người quản lý tự đánh giá. Nếu thiếu migration hoặc dịch vụ AI không sẵn sàng, hệ thống phải báo trạng thái thay vì trình bày dữ liệu mẫu như dữ liệu thật.
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{0pt}
 
 \subsection{Kết chương}
 
