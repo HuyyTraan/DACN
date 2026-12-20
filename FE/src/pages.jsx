@@ -448,7 +448,7 @@ export function EntityPage({ kind }) {
                                   'Đã hủy'
                               ]
                             : kind === 'campaigns'
-                              ? ['Tất cả', 'Đang chạy', 'Tạm dừng', 'Bản nháp']
+                              ? ['Tất cả', 'Đang chạy', 'Tạm dừng', 'Bản nháp', 'Hoàn thành']
                               : null
                     }
                     activeTab={tab}
@@ -1180,7 +1180,7 @@ export function Workflows() {
     const { user } = useWorkspace();
     const canRun = ['admin', 'manager'].includes(user?.role);
     const [state, setState] = useState({ loading: true, messages: [], runs: [], error: '' });
-    const [busy, setBusy] = useState('');
+    const [busy, setBusy] = useState(false);
     async function load() {
         if (!canRun) return;
         try {
@@ -1193,16 +1193,16 @@ export function Workflows() {
     useEffect(() => {
         load();
     }, [canRun]);
-    async function run(kind) {
-        setBusy(kind);
+    async function exportCsv() {
+        setBusy(true);
         setState((current) => ({ ...current, error: '' }));
         try {
-            await authRequest(`/api/automation/rpa/${kind}`, { method: 'POST' });
+            await authRequest('/api/automation/rpa/weekly_csv', { method: 'POST' });
             await load();
         } catch (error) {
             setState((current) => ({ ...current, error: error.message }));
         } finally {
-            setBusy('');
+            setBusy(false);
         }
     }
     return (
@@ -1221,16 +1221,11 @@ export function Workflows() {
                 <span className="badge gray">Cấu hình tích hợp</span>
             </div>
             <Administration kind="data" />
-            <div className="workflow-grid">
+            <div className="workflow-grid automation-panels">
                 <Panel
                     title="Thông báo duyệt bài"
-                    subtitle="Gửi tới Admin/Manager sau khi Playwright đọc bài chờ duyệt trên giao diện."
+                    subtitle="Người quản lý nhận email khi có bài đang chờ duyệt."
                 >
-                    <p className="workflow-description">
-                        Email được xếp hàng trong PostgreSQL. n8n tạo tác vụ RPA và chỉ gửi sau khi
-                        worker đọc xong phiên bản còn chờ duyệt. Duyệt hoặc từ chối vẫn do người
-                        quản lý thực hiện trên WebApp.
-                    </p>
                     <Button onClick={() => (location.hash = 'posts/approvals')}>
                         Mở bài chờ duyệt
                     </Button>
@@ -1240,8 +1235,10 @@ export function Workflows() {
                             {state.messages.length ? (
                                 state.messages.slice(0, 6).map((message) => (
                                     <div key={message.id} className="automation-row">
-                                        <span>{message.plan_name || 'Bài viết'}</span>
-                                        <small>{message.recipient_email}</small>
+                                        <div>
+                                            <strong>{message.plan_name || 'Bài viết'}</strong>
+                                            <small>{message.recipient_email}</small>
+                                        </div>
                                         <Badge
                                             value={
                                                 {
@@ -1255,37 +1252,18 @@ export function Workflows() {
                                     </div>
                                 ))
                             ) : (
-                                <p>Chưa có thông báo nào.</p>
+                                <p>{state.loading ? 'Đang tải…' : 'Chưa có thông báo nào.'}</p>
                             )}
                         </div>
                     )}
                 </Panel>
-                <Panel
-                    title="Playwright · tác vụ trên UI"
-                    subtitle="Đọc bài chờ duyệt, chụp Dashboard và xuất CSV trên giao diện."
-                >
-                    <p className="workflow-description">
-                        Chạy thử bằng tài khoản đang đăng nhập. Bản chạy theo lịch cần n8n tạo tác
-                        vụ và tiến trình RPA trên máy chủ.
-                    </p>
+                <Panel title="Tác vụ tự động" subtitle="Xuất số liệu và theo dõi tiến độ xử lý.">
                     {canRun ? (
-                        <div className="automation-actions">
-                            <Button
-                                disabled={Boolean(busy)}
-                                onClick={() => run('dashboard_screenshot')}
-                            >
-                                {busy === 'dashboard_screenshot' ? 'Đang chụp…' : 'Chụp Dashboard'}
-                            </Button>
-                            <Button
-                                aria-label="Xuất CSV bằng Playwright"
-                                disabled={Boolean(busy)}
-                                onClick={() => run('weekly_csv')}
-                            >
-                                {busy === 'weekly_csv' ? 'Đang xuất…' : 'Xuất CSV'}
-                            </Button>
-                        </div>
+                        <Button aria-label="Xuất CSV" disabled={busy} onClick={exportCsv}>
+                            {busy ? 'Đang xuất…' : 'Xuất CSV'}
+                        </Button>
                     ) : (
-                        <p>Admin/Manager có quyền chạy RPA.</p>
+                        <p>Chỉ quản trị viên và người quản lý có thể xuất số liệu.</p>
                     )}
                     {state.error && (
                         <p role="alert" className="form-error">
@@ -1298,18 +1276,32 @@ export function Workflows() {
                             {state.runs.length ? (
                                 state.runs.slice(0, 6).map((run) => (
                                     <div key={run.id} className="automation-row">
-                                        <span>
-                                            {run.kind === 'dashboard_screenshot'
-                                                ? 'Chụp Dashboard'
-                                                : run.kind === 'approval_read'
-                                                  ? 'Đọc bài chờ duyệt'
-                                                  : 'Xuất CSV'}
-                                        </span>
-                                        {run.plan_id && (
-                                            <a href={`#posts/approvals/${run.plan_id}`}>
-                                                {run.plan_id.slice(0, 8)} · v{run.plan_version}
-                                            </a>
-                                        )}
+                                        <div>
+                                            <strong>
+                                                {run.kind === 'approval_read'
+                                                    ? 'Đọc bài chờ duyệt'
+                                                    : 'Xuất CSV'}
+                                            </strong>
+                                            {run.plan_id && (
+                                                <a href={`#posts/approvals/${run.plan_id}`}>
+                                                    Xem bài viết
+                                                </a>
+                                            )}
+                                            {run.status === 'success' &&
+                                                run.artifact_name?.split(',').map((name) => (
+                                                    <a
+                                                        key={name}
+                                                        href={`/api/automation/artifacts/${run.id}/${name}`}
+                                                    >
+                                                        {name}
+                                                    </a>
+                                                ))}
+                                            {run.error && (
+                                                <small>
+                                                    Không thể hoàn tất tác vụ. Hãy kiểm tra lại sau.
+                                                </small>
+                                            )}
+                                        </div>
                                         <Badge
                                             value={
                                                 {
@@ -1320,20 +1312,10 @@ export function Workflows() {
                                                 }[run.status]
                                             }
                                         />
-                                        {run.status === 'success' &&
-                                            run.artifact_name?.split(',').map((name) => (
-                                                <a
-                                                    key={name}
-                                                    href={`/api/automation/artifacts/${run.id}/${name}`}
-                                                >
-                                                    {name}
-                                                </a>
-                                            ))}
-                                        {run.error && <small>{run.error}</small>}
                                     </div>
                                 ))
                             ) : (
-                                <p>Chưa chạy tác vụ nào.</p>
+                                <p>{state.loading ? 'Đang tải…' : 'Chưa chạy tác vụ nào.'}</p>
                             )}
                         </div>
                     )}
@@ -1358,8 +1340,8 @@ export function Workflows() {
                         </span>
                     </div>
                     <p className="workflow-description">
-                        Ba workflow mới xếp hàng email duyệt bài, chụp Dashboard và xuất CSV. Cần
-                        cấu hình PostgreSQL/SMTP rồi chủ động bật lịch trong n8n.
+                        Hai workflow xếp việc gửi email duyệt bài và xuất CSV. Cần cấu hình
+                        PostgreSQL, SMTP cho email và bật lịch tương ứng trong n8n.
                     </p>
                     <a
                         className="button primary"

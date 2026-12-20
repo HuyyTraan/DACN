@@ -658,8 +658,29 @@
             ]
         },
         {
-            "name": "AI Analysis (Gemini call is opt-in)",
+            "name": "AI Analysis (Ollama local)",
             "item": [
+                {
+                    "name": "Gợi ý đề cương (dùng một lượt khi có phiên hợp lệ)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "X-CSRF-Token",
+                                "value": "{{csrf}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/ai/suggestions",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"kind\": \"campaign\", \"topic\": \"Tăng đăng ký\", \"product\": \"Workshop\", \"audience\": \"Sinh viên\", \"message\": \"Cùng học\", \"context\": \"Facebook\"}"
+                        }
+                    }
+                },
                 {
                     "name": "AI status",
                     "request": { "method": "GET", "url": "{{baseUrl}}/api/ai/status" }
@@ -687,7 +708,7 @@
                     }
                 },
                 {
-                    "name": "Create analysis (calls paid provider; run manually only)",
+                    "name": "Create analysis (Ollama, run manually only)",
                     "request": {
                         "method": "POST",
                         "header": [

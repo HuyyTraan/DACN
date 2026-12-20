@@ -26,7 +26,7 @@ Mục tiêu là xây dựng và đánh giá dự án phần mềm áp dụng Int
 
 Phạm vi đăng ký của đề tài hướng đến quản trị tiếp thị số trên nhiều kênh và nghiên cứu khả năng ứng dụng Intelligent Automation. Trong giai đoạn hiện tại, dự án tập trung vào vòng đời nội dung mạng xã hội trong một workspace: đăng nhập và phân quyền, liên kết tài khoản, soạn bài, phê duyệt, lập lịch và ghi nhận kết quả trong PostgreSQL. Facebook Page hỗ trợ đọc, quản lý bài và đăng theo lịch; Instagram Professional hỗ trợ đăng ảnh ngay; Threads hỗ trợ đăng văn bản hoặc ảnh ngay. Mức hỗ trợ được mô tả riêng theo từng nền tảng.
 
-AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV; backend tính các chỉ số trước khi gửi dữ liệu cần thiết đến Gemini để tạo nhận xét. AI không tự duyệt, đổi lịch hoặc đăng bài. Migration và cấu hình provider phải sẵn sàng để dùng đầy đủ phần lưu báo cáo.
+AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV; backend tính các chỉ số trước khi gửi dữ liệu cần thiết đến Ollama để tạo nhận xét. AI không tự duyệt, đổi lịch hoặc đăng bài. Migration và cấu hình provider phải sẵn sàng để dùng đầy đủ phần lưu báo cáo.
 
 Dự án chưa quản lý chi phí thực tế, lead/conversion, ROI/ROAS hoặc thu thập KPI tự động từ nhiều kênh. Website, Google Analytics, quảng cáo, CRM và SEO cũng chưa có tích hợp thật. RPA/Playwright và workflow email n8n cần cấu hình, chưa phải luồng vận hành mặc định. Các nội dung này không được xem là chức năng đã hoàn thành.
 
@@ -121,7 +121,7 @@ Backend & Node.js, Express 5, CommonJS & Kiểm tra phiên, quyền, quy tắc n
 Cơ sở dữ liệu & PostgreSQL, pg, Prisma 6 & Lưu người dùng, kế hoạch, lượt đăng, phiên bản và nhật ký.\\\hline
 Tích hợp mạng xã hội & Meta Graph API, Threads API & Facebook Page và Instagram/Threads theo phạm vi hỗ trợ riêng của từng adapter.\\\hline
 Xử lý lịch & Publishing Worker, PostgreSQL & Nhận lượt đăng Facebook đã đến hạn; chỉ bật khi được cấu hình.\\\hline
-AI hỗ trợ & Gemini qua backend & Phân tích số liệu do người dùng cung cấp; AI không phê duyệt hoặc tự đăng bài.\\\hline
+AI hỗ trợ & LLM cục bộ qua Ollama & Phân tích số liệu do người dùng cung cấp; AI không phê duyệt hoặc tự đăng bài.\\\hline
 Tự động hóa mở rộng & Playwright/RPA, n8n & Tác vụ đọc giao diện và workflow email cần cấu hình; workflow n8n chưa bật mặc định.\\\hline
 Tài liệu và kiểm thử & OpenAPI/Swagger, Postman, Node.js test runner & Mô tả API và kiểm tra nghiệp vụ; tích hợp bên ngoài dùng mock trừ khi có phiên chạy thật được ghi nhận.\\\hline\end{tabular}
 \end{lrbox}
@@ -156,9 +156,9 @@ Publishing Worker là tiến trình riêng, hiện xử lý các lượt Faceboo
 
 Hệ thống gọi Meta Graph API cho Facebook/Instagram và Threads API cho Threads; tài liệu Meta mô tả luồng xuất bản nội dung Instagram (Meta Platforms, n.d.-a; Czuryszkiewicz, 2026). Các thông tin xác thực được giữ ở backend. Website publishing và Google Analytics chưa có adapter thật trong dự án. Mỗi nền tảng có giới hạn về quyền, loại tài khoản và định dạng; backend cần trả lỗi rõ thay vì báo đã kết nối khi chưa xác minh được tài khoản.
 
-\subsubsection{AI hỗ trợ qua Gemini}
+\subsubsection{AI hỗ trợ qua mô hình cục bộ}
 
-AI được gọi qua backend bằng adapter Gemini; khóa API không gửi xuống trình duyệt. Với AI Analysis, người dùng nhập hoặc tải số liệu Page theo kỳ, backend tính KPI/facts rồi mới tạo payload cho mô hình. Phạm vi dữ liệu và hạn mức được kiểm tra trước khi gọi. Nhận xét là thông tin tham khảo; người quản lý tự đánh giá. Nếu thiếu migration hoặc dịch vụ AI không sẵn sàng, hệ thống phải báo trạng thái thay vì trình bày dữ liệu mẫu như dữ liệu thật.
+Máy chủ gọi mô hình ngôn ngữ trên cùng máy qua Ollama tại địa chỉ \texttt{127.0.0.1}. Trình duyệt chỉ trao đổi với API của ứng dụng. Với AI Analysis, người dùng nhập hoặc tải số liệu Page theo kỳ, backend tính KPI/facts rồi mới tạo payload cho mô hình. Phạm vi dữ liệu và hạn mức được kiểm tra trước khi gọi. Nhận xét là thông tin tham khảo; người quản lý tự đánh giá. Nếu thiếu migration hoặc dịch vụ AI không sẵn sàng, hệ thống phải báo trạng thái thay vì trình bày dữ liệu mẫu như dữ liệu thật.
 \subsection{Kết chương}
 
 Những khái niệm trong chương này là cơ sở để nhóm tách riêng bài nháp, kế hoạch và lượt đăng, đồng thời để con người quyết định thay vì AI. Trước khi đi vào yêu cầu của hệ thống, chương sau xem các sản phẩm hiện có đã làm được gì.
@@ -371,7 +371,7 @@ Các mô-đun được tổ chức quanh vòng đời nội dung và các điể
 \item \textbf{Tài khoản và adapter}: xác minh tài khoản Facebook Page, Instagram Professional và Threads; mỗi adapter công bố đúng tập thao tác của nền tảng.
 \item \textbf{Nội dung và phê duyệt}: bản nháp, phiên bản, gửi duyệt, từ chối kèm lý do và gửi lại.
 \item \textbf{Lịch và đăng bài}: kế hoạch PostgreSQL, worker Facebook, biên nhận đăng ngay và trạng thái cần kiểm tra khi provider trả kết quả không rõ.
-\item \textbf{AI hỗ trợ}: tính KPI từ dữ liệu người dùng nhập, tạo facts và gửi phần dữ liệu đã chọn cho Gemini để diễn giải.
+\item \textbf{AI hỗ trợ}: tính KPI từ dữ liệu người dùng nhập, tạo facts và gửi phần dữ liệu đã chọn cho Ollama để diễn giải.
 \item \textbf{RPA/email mở rộng}: worker Playwright đọc giao diện và workflow n8n mẫu; cần cấu hình riêng, chưa bật mặc định.
 \end{enumerate}
 
@@ -388,7 +388,7 @@ Khi kế hoạch được duyệt, hệ thống tạo delivery cho phiên bản 
 
 \paragraph{AI và tự động hóa có giám sát}
 
-AI Analysis dùng số liệu Facebook do người dùng nhập hoặc tải CSV; backend tính KPI trước khi gọi Gemini. RPA có thể đọc màn hình hoặc xuất tệp khi worker được cấu hình. Workflow email trong n8n chưa kích hoạt. Không có bước nào trong các luồng này tự duyệt nội dung hoặc tự quyết định tăng ngân sách.
+AI Analysis dùng số liệu Facebook do người dùng nhập hoặc tải CSV; backend tính KPI trước khi gọi Ollama. RPA có thể đọc màn hình hoặc xuất tệp khi worker được cấu hình. Workflow email trong n8n chưa kích hoạt. Không có bước nào trong các luồng này tự duyệt nội dung hoặc tự quyết định tăng ngân sách.
 \begin{lrbox}{\reporttablebox}
 \small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.220\linewidth}|>{\raggedright\arraybackslash}p{0.340\linewidth}|>{\raggedright\arraybackslash}p{0.380\linewidth}|}
@@ -550,7 +550,7 @@ Các yêu cầu dưới đây được giới hạn theo mục tiêu của đề
 
 \begin{itemize}
 \item Cho người quản lý xem cấu hình, lịch sử chạy và kết quả của từng tác vụ.
-\item Cho worker chụp Dashboard hoặc xuất CSV khi giao diện và cấu hình cho phép.
+\item Cho worker xuất CSV khi giao diện và cấu hình cho phép.
 \item Hiển thị n8n và worker đang chạy hay đã dừng.\end{itemize}
 
 \emph{Nhóm người dùng:} Admin, Manager.
@@ -689,7 +689,7 @@ Phần này liệt kê những dữ liệu hệ thống cần lưu. Dự án hi�
 
 \begin{itemize}
 \item Cấu hình workflow: tên, điều kiện kích hoạt, trạng thái bật/tắt.
-\item Lần chạy RPA (RpaRun): bài hoặc kế hoạch liên quan, thời điểm bắt đầu và kết thúc, trạng thái, kết quả, tệp ảnh hoặc CSV tạo ra, lỗi nếu có.
+\item Lần chạy RPA (RpaRun): bài hoặc kế hoạch liên quan, thời điểm bắt đầu và kết thúc, trạng thái, kết quả, tệp CSV tạo ra, lỗi nếu có.
 \item Hàng đợi việc và email chờ gửi (dữ liệu kỹ thuật).\end{itemize}
 
 7. \textbf{Dữ liệu số liệu và phân tích.} Một lô số liệu có thể có nhiều lần phân tích.
@@ -1064,7 +1064,7 @@ Quy trình chia việc như sau:
 
 \paragraph{Thiết kế mở rộng: RPA chụp ảnh và xuất tệp CSV}
 
-Sơ đồ mô tả tác vụ dự kiến khi worker RPA được cấu hình. Repository có mã cho một số thao tác Playwright, nhưng quy trình này không chạy mặc định.
+Sơ đồ giữ cả phương án chụp màn hình và xuất tệp. Phiên bản hiện tại hỗ trợ xuất CSV và đọc bài chờ duyệt. Nhánh chụp màn hình là phương án mở rộng.
 
 
 Người quản lý thường cần ảnh màn hình hoặc tệp số liệu để đưa vào báo cáo. Hình \ref{fig:bpmn8} mô tả cách RPA làm thay việc này.
@@ -1117,7 +1117,7 @@ Phần này mô tả cách người dùng và các hệ thống bên ngoài làm
 
 \textbf{Quản trị viên (Admin):} quản lý thành viên và cấu hình.
 
-\textbf{Hệ thống bên ngoài} (vẽ bằng hình chữ nhật): mạng xã hội, Gemini, Google Analytics, n8n, RPA Worker, Publishing Worker và máy chủ email. Đây là các chương trình hoặc dịch vụ làm việc với hệ thống, không phải người dùng.
+\textbf{Hệ thống bên ngoài} (vẽ bằng hình chữ nhật): mạng xã hội, Ollama, Google Analytics, n8n, RPA Worker, Publishing Worker và máy chủ email. Đây là các chương trình hoặc dịch vụ làm việc với hệ thống, không phải người dùng.
 
 Người soạn được nhờ AI gợi ý theo hạn mức. Chỉ Admin và Manager được nhờ AI phân tích số liệu.
 
@@ -1295,7 +1295,7 @@ Luồng tương tác ngoại lệ & Tại bước 1: Hệ thống không tạo b
 \caption{Use case chiến dịch, quảng cáo và AI đề cương}\label{fig:legacy16}
 \end{figure}
 
-Người soạn nội dung quản lý chiến dịch (UC05) và quảng cáo (UC07). Gợi ý đề cương bằng AI (UC06) là phần mở rộng của UC05: người dùng có thể dùng hoặc không, và Gemini chỉ đưa ra phương án để người dùng chọn.
+Người soạn nội dung quản lý chiến dịch (UC05) và quảng cáo (UC07). Gợi ý đề cương bằng AI (UC06) là phần mở rộng của UC05: người dùng có thể dùng hoặc không, và Ollama chỉ đưa ra phương án để người dùng chọn.
 
 \begin{lrbox}{\reporttablebox}
 \small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
@@ -1325,12 +1325,12 @@ Luồng tương tác ngoại lệ & Tại bước 4: Thiếu tên hoặc ngày k
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
 \hline
 Tên use case & UC06 – Gợi ý đề cương chiến dịch bằng AI\\\hline
-Đối tượng & Admin, Manager, Editor; Gemini\\\hline
+Đối tượng & Admin, Manager, Editor; Ollama\\\hline
 Mô tả & AI gợi ý tên hoặc chủ đề, thông điệp và khoảng ba ý tưởng bài viết từ mô tả của người dùng.\\\hline
 Điều kiện kích hoạt & Người dùng chọn Gợi ý bằng AI trong form chiến dịch.\\\hline
-Tiền điều kiện & Gemini đã được cấu hình; người dùng có quyền dùng AI và còn hạn mức; đã nhập mục tiêu và bối cảnh.\\\hline
+Tiền điều kiện & Ollama đã được cấu hình; người dùng có quyền dùng AI và còn hạn mức; đã nhập mục tiêu và bối cảnh.\\\hline
 Hậu điều kiện & Các phương án được hiển thị để người dùng chọn. Chỉ nội dung người dùng xác nhận mới được đưa vào chiến dịch.\\\hline
-Luồng tương tác chính & 1. Người dùng nhập mục tiêu, sản phẩm hoặc dịch vụ, đối tượng và thông điệp mong muốn. 2. Người dùng xem trước dữ liệu sẽ gửi cho AI rồi gửi yêu cầu. 3. Máy chủ kiểm tra dữ liệu, quyền và hạn mức rồi gọi Gemini. 4. Hệ thống hiển thị đề cương và các ý tưởng bài đăng đã được kiểm tra cấu trúc. 5. Người dùng chọn, sửa và xác nhận lưu chiến dịch.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập mục tiêu, sản phẩm hoặc dịch vụ, đối tượng và thông điệp mong muốn. 2. Người dùng xem trước dữ liệu sẽ gửi cho AI rồi gửi yêu cầu. 3. Máy chủ kiểm tra dữ liệu, quyền và hạn mức rồi gọi Ollama. 4. Hệ thống hiển thị đề cương và các ý tưởng bài đăng đã được kiểm tra cấu trúc. 5. Người dùng chọn, sửa và xác nhận lưu chiến dịch.\\\hline
 Luồng tương tác thay thế & Tại bước 5: Người dùng bỏ kết quả của AI và tiếp tục soạn thủ công. Tại bước 5: Người dùng sửa mô tả và yêu cầu AI gợi ý lại, nếu còn hạn mức.\\\hline
 Luồng tương tác ngoại lệ & Tại bước 3: AI bị lỗi hoặc chưa cấu hình, hệ thống báo rõ và giữ nguyên nội dung form đang có. Hệ thống không tự đổi trạng thái hay lịch của chiến dịch theo kết quả AI.\\\hline
 \end{tabular}
@@ -1403,12 +1403,12 @@ Luồng tương tác ngoại lệ & Tại bước 4: Page chưa liên kết ho�
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
 \hline
 Tên use case & UC09 – Gợi ý nội dung bài viết bằng AI\\\hline
-Đối tượng & Admin, Manager, Editor; Gemini\\\hline
+Đối tượng & Admin, Manager, Editor; Ollama\\\hline
 Mô tả & AI gợi ý tối đa ba phương án nội dung bài viết bằng tiếng Việt, kèm lời kêu gọi hành động và hashtag, dựa trên mô tả của người dùng.\\\hline
 Điều kiện kích hoạt & Người dùng chọn Gợi ý bằng AI trong màn hình Soạn bài.\\\hline
-Tiền điều kiện & Gemini đã được cấu hình và người dùng còn hạn mức; đã chọn một Page làm bối cảnh cho lần gợi ý.\\\hline
+Tiền điều kiện & Ollama đã được cấu hình và người dùng còn hạn mức; đã chọn một Page làm bối cảnh cho lần gợi ý.\\\hline
 Hậu điều kiện & Phương án được chọn nằm trong vùng soạn để người dùng sửa. Hệ thống chưa tự lưu, gửi duyệt hay đăng bài.\\\hline
-Luồng tương tác chính & 1. Người dùng nhập chủ đề, thông tin sản phẩm, đối tượng và giọng văn. 2. Người dùng kiểm tra bối cảnh Page và chiến dịch sẽ gửi cho AI. 3. Máy chủ kiểm tra dữ liệu rồi gọi Gemini. 4. Hệ thống hiển thị tối đa ba phương án đã được kiểm tra cấu trúc. 5. Người dùng chọn và sửa nội dung, sau đó thực hiện tiếp UC08.\\\hline
+Luồng tương tác chính & 1. Người dùng nhập chủ đề, thông tin sản phẩm, đối tượng và giọng văn. 2. Người dùng kiểm tra bối cảnh Page và chiến dịch sẽ gửi cho AI. 3. Máy chủ kiểm tra dữ liệu rồi gọi Ollama. 4. Hệ thống hiển thị tối đa ba phương án đã được kiểm tra cấu trúc. 5. Người dùng chọn và sửa nội dung, sau đó thực hiện tiếp UC08.\\\hline
 Luồng tương tác thay thế & Tại bước 4: Người dùng bỏ kết quả và tự viết tiếp. Tại bước 4: Nếu cần nội dung riêng cho Page khác, người dùng đổi Page và yêu cầu một lần gợi ý khác.\\\hline
 Luồng tương tác ngoại lệ & Tại bước 3: Thiếu dữ liệu đầu vào, dữ liệu quá dài, hết hạn mức hoặc AI lỗi, hệ thống báo rõ cho người dùng. Tại bước 5: Nội dung AI có thể sai thông tin, người dùng phải tự kiểm tra trước khi xác nhận.\\\hline
 \end{tabular}
@@ -1558,22 +1558,22 @@ Luồng tương tác ngoại lệ & Tại bước 2: RPA lỗi hoặc đọc sai
 \small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
 \hline
-Tên use case & UC16 – Chạy RPA chụp Dashboard hoặc xuất CSV\\\hline
+Tên use case & UC16 – Chạy RPA xuất CSV\\\hline
 Đối tượng & Admin, Manager; RPA Worker (Playwright)\\\hline
-Mô tả & Dùng trình duyệt tự động để chụp ảnh màn hình hoặc xuất tệp CSV từ giao diện.\\\hline
+Mô tả & Dùng trình duyệt tự động để xuất tệp CSV từ giao diện.\\\hline
 Điều kiện kích hoạt & Người quản lý yêu cầu một tác vụ trong mục Workflow và RPA, hoặc đến lịch đã cấu hình.\\\hline
 Tiền điều kiện & Chrome và Playwright sẵn sàng; phiên hoặc tài khoản chạy tác vụ còn hợp lệ; ứng dụng truy cập được.\\\hline
 Hậu điều kiện & Kết quả tác vụ và tên tệp đầu ra được lưu. Tác vụ này không đăng bài.\\\hline
-Luồng tương tác chính & 1. Người quản lý chọn loại tác vụ được hỗ trợ. 2. Hệ thống tạo và khởi chạy tác vụ theo cách đã cấu hình. 3. Playwright mở Dashboard hoặc màn hình có nút xuất CSV. 4. Worker chụp ảnh hoặc tải tệp thông qua thao tác trên giao diện. 5. Hệ thống ghi kết quả thành công hoặc thất bại để người quản lý xem.\\\hline
+Luồng tương tác chính & 1. Người quản lý chọn loại tác vụ được hỗ trợ. 2. Hệ thống tạo và khởi chạy tác vụ theo cách đã cấu hình. 3. Playwright mở màn hình có nút xuất CSV. 4. Worker tải tệp thông qua thao tác trên giao diện. 5. Hệ thống ghi kết quả thành công hoặc thất bại để người quản lý xem.\\\hline
 Luồng tương tác thay thế & Tại bước 2: Tác vụ theo lịch dùng worker riêng; tác vụ yêu cầu trực tiếp dùng cơ chế sẵn có.\\\hline
 Luồng tương tác ngoại lệ & Tại bước 3: Phiên hết hạn, giao diện thay đổi hoặc quá thời gian, hệ thống ghi lỗi. Tại bước 5: Tệp chỉ chứa dữ liệu đang hiện trên màn hình, không phải số liệu lấy trực tiếp từ Meta.\\\hline
 \end{tabular}
 \end{lrbox}
 \Needspace{\dimexpr\ht\reporttablebox+\dp\reporttablebox+7\baselineskip\relax}
-\subparagraph{UC16 Chạy RPA chụp Dashboard hoặc xuất CSV}
+\subparagraph{UC16 Chạy RPA xuất CSV}
 \begin{table}[H]
 \centering
-\caption{Đặc tả UC16 Chạy RPA chụp Dashboard hoặc xuất CSV}
+\caption{Đặc tả UC16 Chạy RPA xuất CSV}
 \usebox{\reporttablebox}
 \end{table}
 
@@ -1637,7 +1637,7 @@ Luồng tương tác ngoại lệ & Tại bước 4: Hệ thống không trộn 
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
 \hline
 Tên use case & UC18 – Phân tích số liệu bằng AI có căn cứ\\\hline
-Đối tượng & Admin, Manager; Gemini\\\hline
+Đối tượng & Admin, Manager; Ollama\\\hline
 Mô tả & Nhờ AI giải thích các chỉ số do máy chủ tính ra và gợi ý các thử nghiệm nội dung có căn cứ.\\\hline
 Điều kiện kích hoạt & Người quản lý xác nhận yêu cầu phân tích từ một lô số liệu đã nhập.\\\hline
 Tiền điều kiện & Có chỉ số sử dụng được; AI đã được cấu hình và còn hạn mức; người quản lý đã xem trước dữ liệu sẽ gửi.\\\hline
@@ -1685,7 +1685,7 @@ Luồng tương tác ngoại lệ & Tại bước 2: Nguồn dữ liệu lỗi h
 \begin{tabular}{|>{\raggedright\arraybackslash}p{0.250\linewidth}|>{\raggedright\arraybackslash}p{0.690\linewidth}|}
 \hline
 Tên use case & UC26 – Theo dõi chỉ tiêu và đề xuất bài bổ sung\\\hline
-Đối tượng & Admin, Manager; Google Analytics; Gemini\\\hline
+Đối tượng & Admin, Manager; Google Analytics; Ollama\\\hline
 Mô tả & Hệ thống so số liệu với chỉ tiêu. Nếu chưa đạt, AI viết một bài bổ sung để người quản lý duyệt.\\\hline
 Điều kiện kích hoạt & Đến lượt kiểm tra, hoặc người quản lý vừa nhập số liệu Page.\\\hline
 Tiền điều kiện & Người quản lý đã đặt chỉ tiêu và bật theo dõi; Google Analytics và AI đã được cấu hình.\\\hline
@@ -1933,7 +1933,7 @@ Nhóm chọn n8n vì có thể xem và sửa các bước gửi thông báo bằ
 
 \paragraph{Vì sao dùng RPA với Playwright}
 
-RPA với Playwright được dùng cho một số tác vụ thao tác trên giao diện: đọc chi tiết bài chờ duyệt để đưa vào email, chụp Dashboard và xuất CSV. Cách tiếp cận này phù hợp khi cần thu thập thông tin hiển thị trên giao diện mà chưa có API tương ứng trong phạm vi dự án.
+RPA với Playwright được dùng cho một số tác vụ thao tác trên giao diện: đọc chi tiết bài chờ duyệt để đưa vào email và xuất CSV. Cách tiếp cận này phù hợp khi cần thu thập thông tin hiển thị trên giao diện mà chưa có API tương ứng trong phạm vi dự án.
 
 \begin{lrbox}{\reporttablebox}
 \small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
@@ -1958,11 +1958,11 @@ Nhóm chọn Playwright vì cùng ngôn ngữ JavaScript với máy chủ, ổn 
 
 \paragraph{Vai trò và ranh giới của AI}
 
-Trong dự án, AI là thành phần hỗ trợ người dùng, không phải bộ điều khiển quy trình. Composer có thể sử dụng gợi ý nội dung qua backend khi provider được cấu hình. AI Analysis tập trung vào số liệu Facebook Page do người dùng nhập hoặc tải CSV. Các tính năng gợi ý chiến dịch, theo dõi mục tiêu website và tự tạo bài bổ sung là hướng thiết kế mở rộng, không được mô tả như tích hợp đang chạy.
+Trong dự án, AI là thành phần hỗ trợ người dùng, không phải bộ điều khiển quy trình. Người dùng có thể yêu cầu gợi ý đề cương chiến dịch và nội dung bài viết khi đã cấu hình mô hình cục bộ. AI Analysis tập trung vào số liệu Facebook Page do người dùng nhập hoặc tải CSV. Theo dõi mục tiêu website và tự tạo bài bổ sung là hai hướng mở rộng.
 
 \paragraph{Luồng AI Analysis}
 
-Người dùng chọn Page và kỳ đo, sau đó nhập số liệu thủ công hoặc tải CSV. Backend kiểm tra dữ liệu, tính KPI/facts và tạo trước payload sẽ gửi. Khi người dùng yêu cầu phân tích, backend gửi payload cần thiết đến Gemini; khóa API không đưa xuống trình duyệt. Nếu thiếu dữ liệu hoặc mẫu số bằng không, chỉ số tương ứng để trống kèm giải thích. Mô hình chỉ diễn giải facts; người quản lý đánh giá nhận xét trước khi sử dụng.
+Người dùng chọn Page và kỳ đo, sau đó nhập số liệu thủ công hoặc tải CSV. Backend kiểm tra dữ liệu, tính KPI/facts và tạo trước payload sẽ gửi. Khi người dùng yêu cầu phân tích, máy chủ gửi dữ liệu đã lọc cho mô hình cục bộ qua Ollama. Nếu thiếu dữ liệu hoặc mẫu số bằng không, chỉ số tương ứng để trống kèm giải thích. Mô hình chỉ diễn giải facts; người quản lý đánh giá nhận xét trước khi sử dụng.
 
 \paragraph{Kiểm soát tự động hóa}
 
@@ -2000,7 +2000,7 @@ Các thành phần của kiến trúc:
 \item \textbf{Lớp dữ liệu}: PostgreSQL lưu người dùng, kế hoạch, delivery, version, audit và dữ liệu phân tích. pg xử lý giao dịch/worker; Prisma cung cấp mô hình và truy vấn đọc.
 \item \textbf{Adapter}: Meta Graph API cho Facebook/Instagram và Threads API cho Threads. Tập thao tác khác nhau theo nền tảng; website/Google Analytics chưa có adapter thật.
 \item \textbf{Worker đăng lịch}: tiến trình riêng, opt-in, hiện chỉ claim và đăng Facebook. Lượt quá hạn bị hủy; kết quả chưa rõ không tự retry.
-\item \textbf{AI}: backend gửi payload AI Analysis đã lọc đến Gemini khi có cấu hình. AI tạo gợi ý/nhận xét, không duyệt hoặc đăng.
+\item \textbf{AI}: backend gửi payload AI Analysis đã lọc đến Ollama khi có cấu hình. AI tạo gợi ý/nhận xét, không duyệt hoặc đăng.
 \item \textbf{RPA và n8n}: Playwright có thể đọc giao diện theo job; workflow n8n là mẫu chưa active. Các thành phần này không tham gia bắt buộc vào luồng đăng ngay.
 \end{enumerate}
 
@@ -2048,7 +2048,7 @@ Các thành phần chính của ERD:
 
 \begin{itemize}
 \item \textbf{THÔNG BÁO DUYỆT BÀI} : email báo cho người duyệt khi có bài chờ duyệt. Thuộc tính: Mã thông báo, Loại thông báo, Trạng thái gửi.
-\item \textbf{TÁC VỤ RPA} : một việc giao cho RPA Worker, ví dụ đọc bài chờ duyệt, chụp Dashboard hoặc xuất CSV. Thuộc tính: Mã tác vụ, Loại tác vụ, Trạng thái. Kết quả đọc bài được lưu dạng JSON.
+\item \textbf{TÁC VỤ RPA} : một việc giao cho RPA Worker, ví dụ đọc bài chờ duyệt hoặc xuất CSV. Thuộc tính: Mã tác vụ, Loại tác vụ, Trạng thái. Kết quả đọc bài được lưu dạng JSON.
 \item \textbf{WORKFLOW} và \textbf{LẦN CHẠY WORKFLOW} : cấu hình workflow (Mã, Tên, Trạng thái) và từng lần chạy của nó (Mã lần chạy, Trạng thái, Kết quả). Hai thực thể này được quản lý riêng với hàng đợi tác vụ RPA.\end{itemize}
 
 \emph{Nhóm AI gợi ý}
@@ -2121,7 +2121,7 @@ Phát sinh lượt & KẾ HOẠCH ĐĂNG (0,N) – LƯỢT ĐĂNG (1,1) & Kế h
 Đo tài khoản & TÀI KHOẢN KẾT NỐI (0,N) – SỐ LIỆU HIỆU SUẤT (0,1) & Bản ghi số liệu hiệu suất có thể gắn với một tài khoản.\\\hline
 Thông báo & KẾ HOẠCH ĐĂNG (0,N) – THÔNG BÁO DUYỆT BÀI (1,1) & Mỗi thông báo duyệt gắn với đúng một kế hoạch đăng.\\\hline
 Nhận thư & NGƯỜI DÙNG (0,N) – THÔNG BÁO DUYỆT BÀI (1,1) & Mỗi thông báo có đúng một người nhận.\\\hline
-Đọc bài & KẾ HOẠCH ĐĂNG (0,N) – TÁC VỤ RPA (0,1) & Tác vụ đọc bài gắn với một kế hoạch; các tác vụ như chụp Dashboard không gắn kế hoạch nào.\\\hline
+Đọc bài & KẾ HOẠCH ĐĂNG (0,N) – TÁC VỤ RPA (0,1) & Tác vụ đọc bài gắn với một kế hoạch; các tác vụ như xuất CSV không gắn kế hoạch nào.\\\hline
 Cấp dữ liệu & TÁC VỤ RPA (0,N) – THÔNG BÁO DUYỆT BÀI (0,1) & Một kết quả đọc bài có thể dùng cho nhiều thông báo (nhiều người nhận).\\\hline
 Có lần chạy & WORKFLOW (0,N) – LẦN CHẠY WORKFLOW (1,1) & Mỗi lần chạy thuộc đúng một workflow.\\\hline
 Gửi yêu cầu & NGƯỜI DÙNG (0,N) – YÊU CẦU AI (1,1) & Mỗi yêu cầu AI do đúng một người dùng gửi.\\\hline
@@ -2443,7 +2443,7 @@ Mối quan hệ tham gia:
 \item Composition với lớp PublishingPlan
 \item Association với lớp RpaRun\end{itemize}
 
-15. \textbf{Lớp RpaRun} : Một việc của RPA Worker: đọc bài, chụp Dashboard hoặc xuất CSV.
+15. \textbf{Lớp RpaRun} : Một việc của RPA Worker: đọc bài hoặc xuất CSV.
 
 Các thuộc tính:
 
@@ -2699,83 +2699,162 @@ Hình~\ref{fig:seq-chi-tieu} mô tả một lần kiểm tra số lượt truy c
 \label{fig:seq-chi-tieu}
 \end{figure}
 
-Trong phương án mở rộng này, hệ thống sẽ lấy số lượt truy cập từ Google Analytics theo lịch, tính chỉ số rồi nhờ Gemini viết nhận xét. Phần mềm hiện chưa có kết nối Google Analytics; AI Analysis hiện dùng số liệu Facebook do người dùng nhập hoặc tải lên.
+Trong phương án mở rộng này, hệ thống sẽ lấy số lượt truy cập từ Google Analytics theo lịch, tính chỉ số rồi nhờ Ollama viết nhận xét. Phần mềm hiện chưa có kết nối Google Analytics; AI Analysis hiện dùng số liệu Facebook do người dùng nhập hoặc tải lên.
 
 Theo thiết kế, hệ thống sẽ so sánh số liệu với chỉ tiêu; nếu chưa đạt, AI có thể tạo bản nháp để người quản lý xem xét. Luồng tự động này chưa được hiện thực. Trong phần mềm hiện tại, người dùng chủ động nhập số liệu và yêu cầu AI phân tích; việc duyệt và đăng vẫn do người có quyền thực hiện.
 
 \subsubsection{Thiết kế giao diện}\label{sec:interface}
 
-Các hình dưới đây là ảnh chụp giao diện trong môi trường thử nghiệm ngày 19/12/2026. PostgreSQL đang hoạt động; Facebook Page, Instagram Professional và Threads hiển thị trạng thái kết nối tại thời điểm chụp. Ảnh chỉ phản ánh dữ liệu và cấu hình lúc chụp. Màn hình AI Analysis ghi migration 012 chưa được áp dụng, nên thời điểm đó chưa lưu được báo cáo phân tích theo kỳ.
+Các hình trong mục này và Chương~\ref{sec:6} minh họa quy trình sử dụng Omni Studio. Nhóm sử dụng dữ liệu thử nghiệm và mô phỏng phản hồi của các nền tảng, Ollama cùng các tác vụ tự động. Máy chủ tính các chỉ số từ số liệu đầu vào.
 
 \paragraph{Liên kết tài khoản}
 
 \begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_ket_noi.jpg}
-\caption{Facebook Page, Instagram Professional và Threads đã kết nối trong dự án}\label{fig:ui-ket-noi}
+\includegraphics[width=.95\linewidth,height=.49\textheight,keepaspectratio]{figures/ui/28-lien-ket-tai-khoan.png}
+\caption{Quản lý nhiều tài khoản trên cùng một nền tảng}\label{fig:ui-ket-noi}
 \end{figure}
 
-Màn hình xác nhận danh tính các tài khoản mạng xã hội bằng thông tin nhận từ nền tảng. Ảnh chụp ghi nhận Facebook Page ``ITM - Innovative Tiny Minds'' cùng tài khoản ``itm.hcmut'' trên Instagram và Threads ở trạng thái đã kết nối. Các nền tảng khác được ghi rõ là chưa hỗ trợ kết nối.
+Hình~\ref{fig:ui-ket-noi} cho thấy tài khoản Instagram “itm.hcmut” liên kết với trang Facebook “ITM - Innovative Tiny Minds”. Người quản lý chọn “Thêm” bên cạnh Facebook, Instagram hoặc Threads để bắt đầu liên kết tài khoản tiếp theo. Danh sách phía trên vẫn hiển thị các tài khoản hiện có.
+
+\clearpage
 \paragraph{Tổng quan}
 
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_tong_quan.jpg}
-\caption{Giao diện trang Tổng quan dự án}\label{fig:legacy26}
+Người quản lý có thể mở trực tiếp danh sách bài chờ duyệt hoặc xem các lượt đăng sắp tới. Trong ví dụ ở Hình~\ref{fig:ui-tong-quan}, hai bài đang chờ quyết định và hai lượt đăng đã có lịch.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.32\textheight,keepaspectratio]{figures/ui/03-tong-quan.png}
+\caption{Tổng quan bài chờ duyệt và lịch đăng sắp tới}\label{fig:ui-tong-quan}
 \end{figure}
 
-Màn hình Tổng quan đưa số bài cần xử lý và trạng thái lượt đăng lên đầu. Mỗi chỉ số có ghi thời gian đo và nguồn. Thiếu dữ liệu thì màn hình báo thiếu, không tự đoán số.
+\paragraph{Quản lý chiến dịch và gợi ý nội dung}
 
-\paragraph{Quản lý chiến dịch và AI đề cương}
+Người soạn lọc chiến dịch theo kênh hoặc trạng thái. Khi tạo chiến dịch, người soạn có thể tự viết nội dung hoặc yêu cầu mô hình đề xuất phương án.
 
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_chien_dich.jpg}
-\caption{Giao diện quản lý chiến dịch}\label{fig:legacy27}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.325\textheight,keepaspectratio]{figures/ui/04-chien-dich.png}
+\caption{Danh sách chiến dịch theo kênh và trạng thái}\label{fig:ui-chien-dich}
 \end{figure}
 
-Màn hình có danh sách chiến dịch và form để tạo hoặc sửa. Người dùng nhập mô tả, AI đưa ra các đề cương để chọn. Trạng thái chiến dịch do người dùng tự đổi.
+\clearpage
+Trong Hình~\ref{fig:ui-de-cuong-ollama}, người soạn nhập mục tiêu, sản phẩm, đối tượng và thông điệp. Từ ba gợi ý minh họa, người soạn chọn phương án thứ hai, “Mang khu vườn về nhà”.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.365\textheight,keepaspectratio]{figures/ui/05-de-cuong-ollama.png}
+\caption{Lựa chọn nội dung chiến dịch từ các gợi ý của AI}\label{fig:ui-de-cuong-ollama}
+\end{figure}
+
+Hình~\ref{fig:ui-sua-de-cuong} cho thấy tên và nội dung chiến dịch sau khi chọn. Người soạn vẫn có thể sửa nội dung, thời gian và trạng thái trước khi lưu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.38\textheight,keepaspectratio]{figures/ui/06-sua-de-cuong.png}
+\caption{Chỉnh sửa nội dung chiến dịch trước khi lưu}\label{fig:ui-sua-de-cuong}
+\end{figure}
+
+\clearpage
 \paragraph{Composer và AI gợi ý nội dung}
 
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_composer.jpg}
-\caption{Giao diện trình soạn bài và xem trước nền tảng}\label{fig:legacy28}
+Trong trình soạn bài, biên tập viên chọn Page, nhập chủ đề, sản phẩm, đối tượng và giọng văn. Mỗi phương án có lời mời hành động riêng. Chỉ khi người soạn chọn “Đưa vào bài viết”, nội dung mới xuất hiện trong vùng soạn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.36\textheight,keepaspectratio]{figures/ui/07-goi-y-bai-viet.png}
+\caption{So sánh ba phương án nội dung bài viết}\label{fig:ui-goi-y-bai-viet}
 \end{figure}
 
-Màn hình soạn bài có chỗ viết, phần xem trước và nơi chọn Page. Gợi ý của AI chỉ vào bài sau khi người dùng chọn. Người dùng xem lại nội dung và giờ đăng rồi mới gửi duyệt.
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.345\textheight,keepaspectratio]{figures/ui/08-xem-truoc.png}
+\caption{Xem trước bài viết trên Facebook và chọn giờ đăng trước khi gửi duyệt}\label{fig:ui-xem-truoc}
+\end{figure}
 
+\clearpage
 \paragraph{Bảng duyệt và lịch nội dung}
 
-\begin{figure}[H]\centering
-\begin{minipage}[t]{.48\linewidth}\centering
-\includegraphics[width=\linewidth,height=.42\textheight,keepaspectratio]{figures/ui_duyet_bai.jpg}
-\end{minipage}\hfill
-\begin{minipage}[t]{.48\linewidth}\centering
-\includegraphics[width=\linewidth,height=.42\textheight,keepaspectratio]{figures/ui_lich_noi_dung.jpg}
-\end{minipage}
-\caption{Giao diện bảng duyệt bài chờ duyệt và lịch nội dung}\label{fig:legacy29}
+Bảng duyệt hiển thị phiên bản ngay dưới tên bài. Người duyệt có thể lọc các bài chưa xử lý rồi mở từng bài để kiểm tra nội dung, Page và thời điểm đăng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.325\textheight,keepaspectratio]{figures/ui/09-bang-duyet.png}
+\caption{Bảng duyệt theo trạng thái, phiên bản và người xử lý}\label{fig:ui-bang-duyet}
 \end{figure}
 
-Bảng duyệt cho thấy trạng thái, phiên bản và lịch sử của từng bài. Nút duyệt và từ chối chỉ hiện với người có quyền. Email duyệt là phần mở rộng; khi chưa cấu hình SMTP và workflow, người duyệt mở bài trực tiếp từ giao diện.
+Trong Hình~\ref{fig:ui-chi-tiet-bai}, người quản lý đang xem phiên bản 3. Quyết định duyệt hoặc từ chối chỉ có hiệu lực nếu phiên bản đó vẫn còn chờ duyệt.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.38\textheight,keepaspectratio]{figures/ui/10-chi-tiet-bai.png}
+\caption{Kiểm tra phiên bản và giờ đăng trước khi quyết định}\label{fig:ui-chi-tiet-bai}
+\end{figure}
+
+\clearpage
+Lịch tháng đặt bài đã đăng, bài chờ duyệt và bài đã được duyệt vào ngày tương ứng theo múi giờ đang chọn. Màu và nhãn trên từng thẻ giúp phân biệt trạng thái. Người dùng có thể chuyển sang lịch tuần hoặc ngày để xem theo giờ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.45\textheight,keepaspectratio]{figures/ui/14-lich-thang.png}
+\caption{Lịch nội dung tháng 12/2026 theo múi giờ GMT+7}\label{fig:ui-lich-thang}
+\end{figure}
 
 \paragraph{Workflow và RPA}
 
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_workflow_rpa.jpg}
-\caption{Giao diện Workflow và RPA}\label{fig:legacy30}
+Người quản lý xem riêng hàng đợi thông báo và lịch sử tác vụ Playwright. Trong ví dụ này, email còn chờ gửi, tác vụ đọc bài đang chờ chạy và tác vụ xuất CSV đã có tệp kết quả.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.22\textheight,keepaspectratio]{figures/ui/17-workflow-rpa.png}
+\caption{Theo dõi thông báo duyệt bài và kết quả tác vụ RPA}\label{fig:ui-workflow-rpa}
 \end{figure}
 
-Màn hình minh họa khu vực cấu hình và theo dõi workflow/RPA. Trạng thái hiển thị trên giao diện không đồng nghĩa worker hoặc workflow email đang hoạt động; các thành phần này cần được cấu hình và khởi chạy riêng.
-
+\clearpage
 \paragraph{AI Analysis theo kỳ}
 
-\begin{figure}[H]\centering
-\includegraphics[width=0.95\linewidth,height=.66\textheight,keepaspectratio]{figures/ui_ai_analysis.jpg}
-\caption{Giao diện AI Analysis theo kỳ}\label{fig:legacy31}
+Người quản lý chọn một Facebook Page và kỳ đo. Thanh điều hướng chia quá trình phân tích thành bốn bước. Sau khi lưu số liệu, người quản lý có thể xem các chỉ số và kiểm tra dữ liệu trước khi yêu cầu mô hình phân tích.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.35\textheight,keepaspectratio]{figures/ui/27-bon-buoc-phan-tich.png}
+\caption{Bốn bước phân tích hiệu quả bài viết theo kỳ}\label{fig:ui-bon-buoc-phan-tich}
 \end{figure}
 
-Người dùng đi theo bốn bước: nhập số liệu, xem chỉ số, xem trước dữ liệu gửi cho AI và đọc nhận xét. Mỗi nhận xét đều ghi dựa trên số nào. AI bị lỗi thì các chỉ số đã tính vẫn xem được.
+Trong ví dụ này, người dùng chọn nguồn dữ liệu tổng hợp và nhập ba bài từ tệp CSV cho kỳ 12--18/12/2026. Các dòng để trống ngày và múi giờ dùng chung kỳ đo đã chọn.
 
-Một số màn hình danh mục và dữ liệu nội bộ chỉ phục vụ quản lý thông tin trong workspace. Chúng không tạo kết nối thật tới hệ thống quảng cáo, CRM, dịch vụ SEO hoặc nền tảng hội thoại bên ngoài.
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.32\textheight,keepaspectratio]{figures/ui/19-nhap-so-lieu.png}
+\caption{Kiểm tra số liệu của ba bài trước khi lưu}\label{fig:ui-nhap-so-lieu}
+\end{figure}
 
+\clearpage
+Máy chủ tính tỷ lệ tương tác bằng tổng lượt tương tác chia cho tổng lượt tiếp cận theo bài. Với 400 lượt tương tác và 5.000 lượt tiếp cận, tỷ lệ này là 8\%. Một người có thể tiếp cận nhiều bài, nên tổng lượt tiếp cận không biểu thị số người duy nhất.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.305\textheight,keepaspectratio]{figures/ui/20-kpi.png}
+\caption{Các chỉ số do máy chủ tính từ dữ liệu thử nghiệm}\label{fig:ui-kpi}
+\end{figure}
+
+Trước khi phân tích, người dùng kiểm tra kỳ đo, số bài, các chỉ số tổng hợp và số liệu từng bài. Hệ thống ẩn tên trang và mã bài viết. Nội dung bài viết chỉ được gửi khi người dùng chọn gửi kèm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.375\textheight,keepaspectratio]{figures/ui/22-du-lieu-gui-ollama.png}
+\caption{Xem trước dữ liệu gửi đến mô hình cục bộ}\label{fig:ui-du-lieu-gui-ollama}
+\end{figure}
+
+\clearpage
+Báo cáo đặt nhận xét cạnh đề xuất thử nghiệm. Người đọc có thể mở phần căn cứ để xem kỳ đo và cách tính từng chỉ số. Trong Hình~\ref{fig:ui-bao-cao-ollama}, 400 lượt tương tác trên 5.000 lượt tiếp cận theo bài tương ứng với tỷ lệ tương tác 8\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.53\textheight,keepaspectratio]{figures/ui/23-bao-cao-ollama.png}
+\caption{Đối chiếu nhận xét và đề xuất với số liệu từng bài}\label{fig:ui-bao-cao-ollama}
+\end{figure}
+
+Khi đọc kết quả, người quản lý có thể mở phần “Xem căn cứ” để kiểm tra số liệu và kỳ đo. Các tỷ lệ trên chỉ phản ánh ba bài viết đã chọn.
 
 \subsection{Kết chương}
 
@@ -2785,18 +2864,76 @@ Chương này mô tả thiết kế quy trình và dữ liệu cho hệ thống,
 
 \section{HIỆN THỰC VÀ KIỂM THỬ}\label{sec:6}
 
-Chương này trình bày phần đã hiện thực và cách kiểm tra phần mềm. Trước hết, chương mô tả xác thực, phân quyền, lưu nội dung, phê duyệt, phiên bản và lịch đăng; tiếp đó là phạm vi adapter Facebook, Instagram và Threads, cùng điều kiện sử dụng AI Analysis và RPA/email. Phần kiểm thử nêu rõ những gì được kiểm tra bằng test tự động, mock hoặc cơ sở dữ liệu thử nghiệm, và phân biệt chúng với thao tác trên tài khoản thật. Các tính năng chưa có tích hợp như quản lý chi phí, lead/conversion, ROI/ROAS và thu thập KPI đa kênh không được tính vào kết quả. Chương 7 tổng hợp kết quả, giới hạn và hướng phát triển.
+Chương này trình bày cách hệ thống kiểm soát quyền truy cập, quản lý phiên bản bài viết và xử lý lịch đăng. Mục~\ref{sec:6.4} tổng hợp kết quả kiểm thử theo từng nhóm chức năng.
 
 \subsection{Hiện thực quy trình nội dung}
 \label{sec:6.1}
 
-Đăng nhập, phiên cookie, CSRF và phân quyền được xử lý ở backend. Workspace lưu dữ liệu quan hệ trong PostgreSQL; thay đổi trạng thái và phiên bản được ghi để có thể truy nguyên. Editor có thể soạn và gửi duyệt; Admin/Manager mới được duyệt hoặc từ chối. Gửi duyệt không tự tạo lượt đăng; lượt chỉ được sinh sau quyết định duyệt. Đây là điểm kiểm soát của luồng IA: hệ thống tự thực hiện các bước có quy tắc rõ ràng, còn quyết định xuất bản vẫn do người có quyền đưa ra.
+Sau khi người dùng đăng nhập, máy chủ xác thực phiên qua cookie và kiểm tra quyền ở từng yêu cầu. Với thao tác thay đổi dữ liệu, máy chủ còn kiểm tra mã CSRF. Nội dung và lịch sử thay đổi được lưu trong PostgreSQL.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.4\textheight,keepaspectratio]{figures/ui/01-dang-nhap.png}
+\caption{Màn hình đăng nhập Omni Studio}\label{fig:ui-dang-nhap}
+\end{figure}
+
+Biên tập viên (Editor) soạn và gửi bài để duyệt. Khi người soạn gửi duyệt, hệ thống lưu kế hoạch ở trạng thái chờ và chưa tạo lượt đăng. Chỉ khi quản trị viên (Admin) hoặc người quản lý (Manager) duyệt, hệ thống mới tạo lượt đăng cho phiên bản vừa được duyệt.
+
+\clearpage
+Quản trị viên có thể gán vai trò và quản lý trạng thái hoạt động của thành viên. Các tài khoản trong Hình~\ref{fig:ui-phan-quyen} minh họa bốn mức quyền trong cùng một không gian làm việc.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.355\textheight,keepaspectratio]{figures/ui/02-phan-quyen.png}
+\caption{Quản lý vai trò và trạng thái tài khoản thành viên}\label{fig:ui-phan-quyen}
+\end{figure}
+
+So với Hình~\ref{fig:ui-bang-duyet}, cùng một danh sách bài viết ở vai trò Viewer chỉ cho phép mở chi tiết. Người xem không thể duyệt, từ chối hay gửi lại bài.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.355\textheight,keepaspectratio]{figures/ui/26-quyen-xem.png}
+\caption{Bảng duyệt ở vai trò chỉ xem}\label{fig:ui-quyen-xem}
+\end{figure}
+
+\clearpage
 \subsubsection{Phiên bản và phê duyệt}
 \label{sec:6.1.1}
 
-Mỗi lần sửa kế hoạch tăng version. Delivery gắn với version, vì vậy worker bỏ qua delivery cũ khi nội dung đã sửa. Bài bị từ chối cần có lý do; khi gửi lại, bài trở về trạng thái chờ duyệt và phải được duyệt lần nữa. Các thao tác có ảnh hưởng được ghi vào lịch sử.
+Khi từ chối, người quản lý phải nêu lý do để người soạn biết cần sửa gì. Nút xác nhận chỉ khả dụng khi lý do có nội dung.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.37\textheight,keepaspectratio]{figures/ui/11-tu-choi.png}
+\caption{Nhập lý do từ chối bài viết trước khi xác nhận}\label{fig:ui-tu-choi}
+\end{figure}
+
+Với bài “Đổi sách lấy cây”, lịch sử xử lý ghi nhận người từ chối, thời điểm và yêu cầu bổ sung địa điểm cùng thời gian nhận sách.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.345\textheight,keepaspectratio]{figures/ui/12-lich-su-tu-choi.png}
+\caption{Lịch sử xử lý và lý do từ chối của bài “Đổi sách lấy cây”}\label{fig:ui-lich-su-tu-choi}
+\end{figure}
+
+\clearpage
+Người soạn bổ sung địa điểm, thời gian nhận sách và chọn giờ đăng phù hợp trước khi gửi lại. Hệ thống tăng số phiên bản và đưa bài về trạng thái chờ duyệt. Lượt đăng của phiên bản cũ không được dùng cho bản mới.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.36\textheight,keepaspectratio]{figures/ui/13-gui-lai.png}
+\caption{Sửa nội dung theo phản hồi và chuẩn bị gửi duyệt lại}\label{fig:ui-gui-lai}
+\end{figure}
+
+Nhật ký hoạt động cho phép đối chiếu thời điểm, người thực hiện và mã bản ghi khi cần kiểm tra thay đổi trong không gian làm việc.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.36\textheight,keepaspectratio]{figures/ui/16-nhat-ky.png}
+\caption{Nhật ký hoạt động trong không gian làm việc}\label{fig:ui-nhat-ky}
+\end{figure}
+
+\clearpage
 \subsubsection{Kết nối và đăng bài}
 \label{sec:6.1.2}
 
@@ -2807,7 +2944,7 @@ Mỗi lần sửa kế hoạch tăng version. Delivery gắn với version, vì 
 \fontsize{10.5bp}{13bp}\selectfont
 \setlength{\tabcolsep}{4bp}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabular}{|p{70bp}|p{165bp}|p{174bp}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{70bp}|>{\raggedright\arraybackslash}p{165bp}|>{\raggedright\arraybackslash}p{174bp}|}
 \hline
 Nền tảng & Đã hiện thực & Giới hạn hiện tại\\\hline
 Facebook Page & Liên kết/kiểm tra Page, đọc và quản lý bài, đăng chữ/ảnh; Publishing Worker theo lịch. & Cần Page token và quyền Meta phù hợp; worker opt-in.\\\hline
@@ -2817,54 +2954,99 @@ Website/Google Analytics & Chưa có adapter thật. & Chỉ là hướng mở r
 \end{tabular}
 \end{table}
 
-API đăng ngay lưu yêu cầu và biên nhận để chống gửi lặp do thao tác lặp trong thời gian ngắn. Khi timeout khiến kết quả không rõ, hệ thống không tự retry; người dùng cần đối chiếu bài trên nền tảng. Khi Meta trả lỗi, backend chỉ cung cấp các trường chẩn đoán đã chọn lọc như mã lỗi provider, mã lỗi phụ, HTTP status và mã lỗi mạng; không trả nguyên payload lỗi có thể chứa dữ liệu nhạy cảm. Giao diện dùng các trường này để giúp phân biệt lỗi quyền, token, provider và kết nối. Test adapter dùng mock để kiểm tra đăng thành công, thiếu quyền, lỗi provider và phản hồi chẩn đoán an toàn mà không tạo bài thật.
+Người dùng có thể chọn nhiều kênh và chuyển nền tảng xem trước như trong Hình~\ref{fig:ui-da-kenh}. Trước khi đăng, hệ thống kiểm tra định dạng nội dung và khả năng của từng kênh theo Bảng~\ref{tab:6-1}.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.36\textheight,keepaspectratio]{figures/ui/25-da-kenh.png}
+\caption{Chọn nhiều tài khoản và xem trước bài viết trên Instagram}\label{fig:ui-da-kenh}
+\end{figure}
+
+API đăng ngay lưu yêu cầu và biên nhận để chống gửi lặp. Khi không rõ kết quả, người dùng cần đối chiếu bài trên nền tảng. Máy chủ chỉ trả các mã chẩn đoán cần thiết để phân biệt lỗi quyền, mã truy cập, kết nối và phản hồi của nền tảng.
+
+\clearpage
 \subsubsection{Lịch đăng}
 \label{sec:6.1.3}
 
-Kế hoạch và delivery được lưu trong PostgreSQL. Worker được bật riêng bằng cấu hình và hiện chỉ hỗ trợ Facebook. Nó claim delivery của version hiện tại bằng khóa giao dịch; lượt quá hạn bị hủy, còn lượt đang chạy hoặc chưa rõ kết quả không tự đăng lại. Instagram và Threads chỉ có đăng ngay trong phạm vi hiện tại.
+PostgreSQL lưu kế hoạch và từng lượt đăng theo phiên bản. Tiến trình đăng theo lịch chỉ xử lý Facebook và phải được bật riêng. Tiến trình này bỏ qua phiên bản cũ, không nhận lượt đã trễ quá hai phút và không tự thử lại khi kết quả chưa rõ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.26\textheight,keepaspectratio]{figures/ui/15-bai-tren-nen-tang.png}
+\caption{Đối chiếu bài đã đăng trên Facebook với kế hoạch đã duyệt}\label{fig:ui-bai-tren-nen-tang}
+\end{figure}
+
+Khi mã bài trên Page khớp với biên nhận, lịch chỉ hiển thị một bản. Người dùng mở bài trên lịch để xem và dùng thẻ “Bài trên nền tảng” để sửa hoặc xóa.
 
 \subsection{AI trong quy trình tiếp thị}
 \label{sec:6.2}
 
-AI Analysis nhận số liệu Facebook Page do người dùng nhập hoặc tải CSV theo kỳ. Backend kiểm tra đầu vào, tính KPI/facts rồi mới tạo payload gửi Gemini; thiếu mẫu số thì kết quả để trống kèm lý do. AI chỉ diễn giải các facts đã tính và không tự thay đổi nội dung, lịch hay ngân sách. Migration 012 và cấu hình provider phải sẵn sàng mới dùng được đầy đủ phần lưu báo cáo. Dữ liệu demo không được xem là số liệu thật của Page.
+Máy chủ gọi mô hình ngôn ngữ cục bộ qua Ollama để gợi ý nội dung chiến dịch, soạn bài và giải thích chỉ số. Với AI Analysis, máy chủ kiểm tra dữ liệu nhập, tính chỉ số và gán mã căn cứ trước khi gọi mô hình. Khi thiếu dữ liệu hoặc mẫu số bằng không, bảng hiển thị dấu gạch ngang.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.29\textheight,keepaspectratio]{figures/ui/21-can-cu.png}
+\caption{So sánh các bài trong kỳ và cách tính tỷ lệ tương tác, tỷ lệ nhấp}\label{fig:ui-can-cu}
+\end{figure}
+
+\clearpage
+Máy chủ đối chiếu từng nhận xét và đề xuất với số liệu đã tính. Người quản lý có thể so sánh hiệu quả từng bài và xem cách tính tỷ lệ tương tác, tỷ lệ nhấp như trong Hình~\ref{fig:ui-can-cu}.
 
 \subsection{RPA và workflow email}
 \label{sec:6.3}
 
-Playwright/RPA có thể đọc một số màn hình, chụp Dashboard hoặc xuất CSV khi worker và tài khoản được cấu hình. Workflow n8n trong repository chưa được kích hoạt; gửi email thật còn cần PostgreSQL credential, SMTP credential và cấu hình người nhận. RPA không duyệt bài và không đăng lên mạng xã hội. Vì vậy, các chức năng này được xem là phần mở rộng thử nghiệm, không phải điều kiện của luồng đăng bài chính.
+Playwright hỗ trợ đọc bài chờ duyệt và xuất CSV. Workflow email trong n8n cần kết nối PostgreSQL, cấu hình SMTP và người nhận. Tác vụ đọc bài phải khớp mã và phiên bản đang chờ duyệt. RPA không có quyền phê duyệt hoặc đăng bài. Hình~\ref{fig:ui-workflow-rpa} minh họa hàng đợi khi các tác vụ ở những trạng thái khác nhau.
 
-\subsection{Kế hoạch kiểm thử và bằng chứng}
+\subsection{Kết quả kiểm thử}
 \label{sec:6.4}
 
-Kiểm thử tự động dùng Node.js test runner. Các test adapter mạng xã hội và AI mô phỏng phản hồi provider; test PostgreSQL chạy trong schema tạm để không sửa dữ liệu workspace. Đăng bài thật chỉ thực hiện khi người dùng chủ động xác nhận trên tài khoản thử, không chạy như một phần của test tự động.
+\textbf{Nhóm đã xác nhận cả 61 ca kiểm thử tự động đều đạt} trong lần chạy ngày 20/12/2026. Không có ca nào thất bại hoặc bị bỏ qua. Bảng~\ref{tab:6-2} trình bày kết quả theo nhóm chức năng.
+
+Nhóm sử dụng Node.js để chạy bộ kiểm thử, Playwright để kiểm tra giao diện trên Chrome và hai lược đồ tạm trong PostgreSQL để kiểm tra dữ liệu. Các ca tích hợp sử dụng phản hồi mô phỏng của Meta và Ollama. Nhóm kiểm tra quy trình thông báo mà không gửi email hay đăng bài lên tài khoản thật.
 
 \begin{table}[H]
 \centering
-\caption{Các nhóm kiểm thử và bằng chứng cần ghi nhận}
+\caption{Kết quả kiểm thử tự động theo nhóm chức năng}
 \label{tab:6-2}
 \fontsize{10.5bp}{13bp}\selectfont
-\setlength{\tabcolsep}{3bp}
-\renewcommand{\arraystretch}{1.1}
-\begin{tabular}{|p{73bp}|p{167bp}|p{175bp}|}
+\setlength{\tabcolsep}{4bp}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{96bp}|>{\raggedright\arraybackslash}p{260bp}|>{\centering\arraybackslash}p{46bp}|}
 \hline
-Nhóm & Nội dung kiểm tra & Bằng chứng\\\hline
-Đăng nhập và quyền & Sai thông tin, hết phiên, CSRF, vai trò không đủ quyền. & HTTP status, trạng thái phiên và test RBAC.\\\hline
-Phê duyệt & Gửi duyệt, duyệt/từ chối, lý do, sửa version và gửi lại. & Trạng thái kế hoạch, audit và delivery theo version.\\\hline
-Publishing Facebook & Claim, quá hạn, lỗi provider, timeout chưa rõ, chống gửi lặp và chẩn đoán lỗi đã lọc. & Test mock, mã lỗi/status/network an toàn, delivery history và đối chiếu Page khi chạy thử có xác nhận.\\\hline
-Instagram/Threads & Quyền tài khoản, định dạng media và phản hồi publish. & Test mock và biên nhận; publish thật chỉ theo thao tác được chấp thuận.\\\hline
-PostgreSQL & Migration, lưu workspace, version và rollback giao dịch lỗi. & Integration test trong schema tạm và kết quả migration.\\\hline
-AI Analysis & CSV sai, dữ liệu thiếu, KPI, preview payload và lỗi provider. & Test tính toán, facts và lỗi API; không dùng dữ liệu demo làm kết quả thật.\\\hline
-RPA/email & Luồng đọc bài, SMTP và trạng thái chưa rõ. & Kiểm thử riêng sau cấu hình; workflow mặc định chưa active.\\\hline
+\textbf{Nhóm} & \textbf{Nội dung kiểm tra} & \textbf{Đạt/tổng}\\\hline
+Phân tích và gợi ý bằng AI & Tính chỉ số, phát hiện dữ liệu trùng, kiểm tra căn cứ và xử lý phản hồi chậm. & 10/10\\\hline
+API và dữ liệu & Kiểm tra yêu cầu, xử lý lỗi dịch vụ và xung đột phiên bản khi lưu. & 4/4\\\hline
+Tự động hóa & Đọc đúng phiên bản bài chờ duyệt và kiểm tra điều kiện gửi thông báo. & 3/3\\\hline
+PostgreSQL & Xác thực, phân quyền, lưu lịch sử và truy xuất báo cáo phân tích. & 2/2\\\hline
+Lịch đăng & Tạo lịch, sửa phiên bản, hủy lượt quá hạn và ngăn đăng trùng. & 12/12\\\hline
+Mạng xã hội & Kiểm tra phiên OAuth, liên kết tài khoản, quản lý bài viết và xử lý quyền bị từ chối. & 15/15\\\hline
+Giao diện trên Chrome & Nhập số liệu, mở bài cần duyệt và chọn nội dung AI gợi ý trên máy tính và điện thoại. & 3/3\\\hline
+Xử lý dữ liệu trên giao diện & Kiểm tra biểu mẫu, tìm kiếm, xuất CSV, hiển thị lịch và chuyển múi giờ. & 12/12\\\hline
+\multicolumn{2}{|r|}{\textbf{Tổng cộng}} & \textbf{61/61}\\\hline
 \end{tabular}
 \end{table}
 
-Kết quả cần báo cáo theo từng trường hợp chạy thực tế. Các màn hình giao diện ở Chương 5 là bằng chứng về trạng thái UI tại thời điểm chụp, không thay thế log kiểm thử API, database hoặc dịch vụ bên ngoài.
+\clearpage
+Trong Hình~\ref{fig:ui-kiem-tra-csv}, hai dòng trùng mã bài và kỳ đo. Cảnh báo chỉ rõ hai dòng cần kiểm tra và gợi ý xóa dòng thừa hoặc sửa ngày.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.29\textheight,keepaspectratio]{figures/ui/18-kiem-tra-csv.png}
+\caption{Phát hiện mã bài trùng kỳ đo khi nhập CSV}\label{fig:ui-kiem-tra-csv}
+\end{figure}
+
+Nếu Ollama không phản hồi kịp, biểu mẫu giữ nguyên bốn trường mô tả để người soạn thử lại hoặc tiếp tục nhập thủ công.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth,height=.315\textheight,keepaspectratio]{figures/ui/24-loi-ollama.png}
+\caption{Giữ nguyên nội dung đã nhập khi AI phản hồi chậm}\label{fig:ui-loi-ollama}
+\end{figure}
 
 \subsection{Kết chương}
 \label{sec:6.8}
 
-Dự án hiện thực được luồng cốt lõi từ xác thực, lưu nội dung, kiểm soát phê duyệt đến đăng bài theo các mức hỗ trợ từng nền tảng. Worker lịch hiện chỉ xử lý Facebook. AI Analysis cần migration và cấu hình provider; n8n cùng luồng email chưa được bật mặc định. Các giới hạn này được dùng làm căn cứ đánh giá ở Chương 7.
+Hệ thống hỗ trợ đăng nhập, soạn bài, duyệt và đăng theo quyền của từng vai trò. Chức năng đăng theo lịch hiện chỉ hỗ trợ Facebook. Phân tích bằng AI cần cấu hình cơ sở dữ liệu và Ollama. Quy trình gửi email qua n8n mặc định chưa bật.
 
 \clearpage
 \label{sec:7}
@@ -2876,7 +3058,7 @@ Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ba
 \subsection{Kết quả}
 \label{sec:7.1}
 
-Đề tài khảo sát Intelligent Automation và vận dụng các nguyên tắc này trong dự án phần mềm. Thiết kế xác định vai trò, trạng thái, phiên bản và các điểm cần con người phê duyệt. Dự án hiện có xác thực và phân quyền, lưu trữ PostgreSQL, quy trình soạn và phê duyệt nội dung, lịch sử, các adapter mạng xã hội với phạm vi hỗ trợ riêng, cùng worker đăng Facebook theo lịch khi được cấu hình. AI Analysis được thiết kế theo nguyên tắc backend tính KPI trước, sau đó AI diễn giải kết quả. Đây là kết quả về thiết kế và hiện thực phần mềm; chưa có dữ liệu thực địa để kết luận về hiệu quả kinh doanh.
+Đề tài khảo sát Intelligent Automation và vận dụng các nguyên tắc này trong dự án phần mềm. Thiết kế xác định vai trò, trạng thái, phiên bản và các điểm cần con người phê duyệt. Dự án hiện có xác thực và phân quyền, lưu trữ PostgreSQL, quy trình soạn và phê duyệt nội dung, lịch sử, các adapter mạng xã hội với phạm vi hỗ trợ riêng, cùng worker đăng Facebook theo lịch khi được cấu hình. AI Analysis được thiết kế theo nguyên tắc backend tính KPI trước, sau đó AI diễn giải kết quả. Kết quả tại Bảng~\ref{tab:6-2} xác nhận cả 61 ca kiểm thử tự động đều đạt. Hiệu quả kinh doanh cần được đánh giá riêng bằng dữ liệu vận hành.
 
 \subsection{Giới hạn}
 \label{sec:7.2}
@@ -2884,7 +3066,7 @@ Chương cuối khép lại báo cáo bằng cách đối chiếu mục tiêu ba
 \begin{itemize}
 \item Hệ thống hiện phục vụ một workspace, chưa phải dịch vụ đa tổ chức.
 \item Worker lịch chỉ đăng Facebook. Instagram chỉ đăng ảnh JPEG ngay; Threads hỗ trợ đăng văn bản/ảnh ngay nhưng chưa có đọc bài hoặc lịch worker.
-\item AI Analysis phụ thuộc migration, cấu hình Gemini và số liệu đầu vào do người dùng cung cấp; chưa tự đồng bộ Facebook Insights.
+\item AI Analysis phụ thuộc migration, dịch vụ Ollama và dữ liệu do người dùng cung cấp. Hệ thống chưa tự đồng bộ Facebook Insights.
 \item Workflow n8n chưa active và email thật chưa được xác nhận; RPA phụ thuộc cấu hình trình duyệt và tài khoản.
 \item Chưa có tích hợp để quản lý chi phí thực tế, lead/conversion, ROI/ROAS, thu thập KPI tự động đa kênh, Google Analytics, quảng cáo, CRM, SEO hoặc đăng lên website.
 \item Chưa có đánh giá định lượng về thời gian tiết kiệm, tỷ lệ lỗi hay tác động đến hiệu suất chiến dịch.

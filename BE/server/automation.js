@@ -4,11 +4,10 @@ const fs = require('node:fs/promises');
 const { randomUUID } = require('node:crypto');
 
 const outputRoot = path.join(__dirname, '../rpa/output');
-const kinds = new Set(['dashboard_screenshot', 'weekly_csv']);
-const files = {
-    dashboard_screenshot: ['dashboard.png'],
-    weekly_csv: ['post-insights.csv', 'traffic.csv']
-};
+const csvExports = [
+    ['postInsights', 'post-insights.csv'],
+    ['traffic', 'traffic.csv']
+];
 
 async function scanApprovalReminders(pool, at = new Date()) {
     const now = at.toISOString();
@@ -71,6 +70,7 @@ async function runBrowserJob({
     planVersion,
     browserFactory
 }) {
+    if (!['weekly_csv', 'approval_read'].includes(kind)) throw new Error('RPA_KIND_UNSUPPORTED');
     const { chromium } = browserFactory || require('playwright');
     const browser = await chromium.launch({ channel: 'chrome', headless: true });
     const folder = path.join(outputRoot, runId);
@@ -105,23 +105,14 @@ async function runBrowserJob({
             await context.close();
             return result;
         }
-        if (kind === 'dashboard_screenshot') {
-            await open('dashboard');
-            await page.getByRole('heading', { name: 'Tổng quan' }).first().waitFor();
-            await page.screenshot({ path: path.join(folder, 'dashboard.png'), fullPage: true });
-        } else if (kind === 'weekly_csv') {
-            for (const [hash, name] of [
-                ['postInsights', 'post-insights.csv'],
-                ['traffic', 'traffic.csv']
-            ]) {
-                await open(hash);
-                const download = page.waitForEvent('download', { timeout: 15000 });
-                await page.getByRole('button', { name: 'Xuất CSV' }).first().click();
-                await (await download).saveAs(path.join(folder, name));
-            }
-        } else throw new Error('RPA_KIND_UNSUPPORTED');
+        for (const [hash, name] of csvExports) {
+            await open(hash);
+            const download = page.waitForEvent('download', { timeout: 15000 });
+            await page.getByRole('button', { name: 'Xuất CSV' }).first().click();
+            await (await download).saveAs(path.join(folder, name));
+        }
         await context.close();
-        return files[kind];
+        return csvExports.map(([, name]) => name);
     } finally {
         await browser.close();
     }
@@ -146,7 +137,9 @@ function automationRouter(pool, options = {}) {
                      ORDER BY m.created_at DESC LIMIT 50`
                 ),
                 pool.query(
-                    'SELECT id,kind,status,plan_id,plan_version,read_at,artifact_name,error,created_at,finished_at FROM studio_rpa_runs ORDER BY created_at DESC LIMIT 20'
+                    `SELECT id,kind,status,plan_id,plan_version,read_at,artifact_name,error,created_at,finished_at
+                     FROM studio_rpa_runs WHERE kind IN ('weekly_csv','approval_read')
+                     ORDER BY created_at DESC LIMIT 20`
                 )
             ]);
             res.json({ messages: messages.rows, runs: runs.rows });
@@ -165,7 +158,8 @@ function automationRouter(pool, options = {}) {
     });
     router.post('/rpa/:kind', async (req, res) => {
         const kind = req.params.kind;
-        if (!kinds.has(kind)) return res.status(400).json({ error: 'Tác vụ RPA không hợp lệ.' });
+        if (kind !== 'weekly_csv')
+            return res.status(400).json({ error: 'Tác vụ RPA không hợp lệ.' });
         if (running) return res.status(409).json({ error: 'Một tác vụ RPA đang chạy.' });
         const cookie = /(?:^|;\s*)omni_session=([a-f0-9]{64})(?:;|$)/.exec(
             req.get('Cookie') || ''
@@ -208,7 +202,11 @@ function automationRouter(pool, options = {}) {
         const row = (
             await pool.query('SELECT kind,status FROM studio_rpa_runs WHERE id=$1', [req.params.id])
         ).rows[0];
-        if (!row || row.status !== 'success' || !files[row.kind]?.includes(req.params.name))
+        if (
+            row?.kind !== 'weekly_csv' ||
+            row.status !== 'success' ||
+            !csvExports.some(([, name]) => name === req.params.name)
+        )
             return res.sendStatus(404);
         res.download(path.join(outputRoot, req.params.id, req.params.name));
     });

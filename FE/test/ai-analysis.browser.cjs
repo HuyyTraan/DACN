@@ -23,7 +23,7 @@ test(
             kpis: { postCount: { value: 1, unit: 'bài', reason: null } },
             facts: [
                 {
-                    id: 'F1',
+                    id: 'TOTAL_interactionRateByReach',
                     label: 'Tương tác / reach',
                     value: 10,
                     unit: '%',
@@ -37,12 +37,12 @@ test(
             limitations: ['Chỉ có một bài được chọn.'],
             aiPayload: {
                 scope: { pageId: 'selected-page' },
-                facts: [{ id: 'F1', value: 10 }],
+                facts: [{ id: 'TOTAL_interactionRateByReach', value: 10 }],
                 posts: [{ providerPostId: 'P1' }]
             },
             aiPayloadWithText: {
                 scope: { pageId: 'selected-page' },
-                facts: [{ id: 'F1', value: 10 }],
+                facts: [{ id: 'TOTAL_interactionRateByReach', value: 10 }],
                 posts: [{ providerPostId: 'P1', text: 'Bài thử nghiệm' }]
             }
         };
@@ -59,13 +59,15 @@ test(
             limitations: fixture.limitations,
             report: {
                 summary: 'Tỷ lệ tương tác của bài được chọn là 10%.',
-                findings: [{ explanation: 'Tương tác đạt 10%.', factIds: ['F1'] }],
+                findings: [
+                    { explanation: 'Tương tác đạt 10%.', factIds: ['TOTAL_interactionRateByReach'] }
+                ],
                 recommendations: [
                     {
                         action: 'Thử CTA rõ hơn',
                         rationale: 'Có thể so kết quả kỳ sau.',
                         expectedObservation: 'Tỷ lệ tương tác kỳ sau',
-                        factIds: ['F1']
+                        factIds: ['TOTAL_interactionRateByReach']
                     }
                 ],
                 limitations: fixture.limitations
@@ -110,10 +112,9 @@ test(
                         return send({
                             ready: true,
                             providerConfigured: true,
-                            freeTierOnly: true,
-                            budgetConfigured: false,
-                            remainingToday: 8,
-                            remainingBudgetVnd: null
+                            available: true,
+                            model: 'local-test',
+                            remainingToday: 8
                         });
                     if (path === '/api/ai/analyses' && method === 'GET')
                         return send({ items: [], total: 0 });
@@ -124,17 +125,26 @@ test(
                 });
                 await page.goto(`${base}/#aiAnalysis`);
                 await page.getByRole('heading', { name: 'Chọn Page và kỳ đo' }).waitFor();
-                await page.getByLabel('Post ID bài 1').fill('123_456');
-                await page.getByLabel('reach bài 1').fill('100');
-                await page.getByLabel('interactions bài 1').fill('10');
+                await page.getByLabel('Mã bài viết số 1').fill('123_456');
+                await page.getByLabel('Lượt tiếp cận bài 1').fill('100');
+                await page.getByLabel('Lượt tương tác bài 1').fill('10');
                 await page.getByRole('button', { name: 'Lưu số liệu & tính KPI' }).click();
-                await page.getByText('Tỷ lệ tương tác / reach').waitFor();
-                assert.equal(await page.getByText('selected-page').count(), 1);
+                await page.locator('.ai-review').waitFor();
+                assert.equal(await page.getByText('selected-page').count(), 0);
                 assert.equal(await page.getByText('Bài thử nghiệm').count(), 0);
+                assert.equal(await page.locator('.ai-review pre').count(), 0);
                 await page.getByRole('button', { name: 'Yêu cầu AI phân tích' }).click();
                 await page.getByText('Tương tác đạt 10%.').waitFor();
                 await page.getByText('xem căn cứ').first().click();
-                await page.getByText('Mã fact: F1').first().waitFor();
+                await page
+                    .locator('.ai-evidence details[open]')
+                    .first()
+                    .getByText(/01\/10\/2026/)
+                    .waitFor();
+                assert.doesNotMatch(
+                    await page.locator('.ai-report').innerText(),
+                    /Mã fact|TOTAL_|F1/
+                );
                 if (process.env.AI_ANALYSIS_SCREENSHOT_DIR) {
                     await page.screenshot({
                         path: require('node:path').join(
@@ -167,7 +177,7 @@ test(
                         mimeType: 'text/csv',
                         buffer: Buffer.from('providerPostId,reach\n123_456,100\n123_456,200')
                     });
-                    await page.getByText('trùng hoặc chồng kỳ').waitFor();
+                    await page.getByText('Dòng 1 và dòng 2 cùng ghi số liệu').waitFor();
                     assert.equal(
                         await page
                             .getByRole('button', { name: 'Lưu số liệu & tính KPI' })
@@ -181,7 +191,7 @@ test(
                             'providerPostId,measurementType,reach\n123_456,lifetime,100'
                         )
                     });
-                    await page.getByText('snapshot lifetime không dùng được').waitFor();
+                    await page.getByText('Dòng 1: không dùng số liệu tích lũy').waitFor();
                     assert.equal(
                         await page
                             .getByRole('button', { name: 'Lưu số liệu & tính KPI' })
@@ -198,7 +208,10 @@ test(
                     await page.getByText('2/30 bài').waitFor();
                     await page.getByRole('button', { name: 'Lưu số liệu & tính KPI' }).click();
                     await page.getByRole('checkbox', { name: /Gửi nội dung của các bài/ }).check();
-                    await page.getByText('Bài thử nghiệm').first().waitFor();
+                    await page
+                        .getByText(/Bài thử nghiệm/)
+                        .first()
+                        .waitFor();
                     await page.getByRole('button', { name: 'Yêu cầu AI phân tích' }).click();
                     assert.equal(requests.at(-2).body.source, 'csv');
                     assert.equal(requests.at(-2).body.rows.length, 2);

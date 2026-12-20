@@ -3,13 +3,13 @@ const crypto = require('node:crypto');
 const { audit } = require('./data-store');
 const { AiInputError, validateImport, calculate } = require('./ai-metrics');
 const {
-    FREE_TIER_MODEL,
+    cleanText,
     PROMPT_VERSION,
     SCHEMA_VERSION,
     AiProviderError,
     payloadFor,
     validateReport,
-    createGeminiProvider
+    createOllamaProvider
 } = require('./ai-provider');
 
 const uuid = () => crypto.randomUUID();
@@ -60,6 +60,7 @@ function publicRun(row) {
                 ? row.period_end.toISOString().slice(0, 10)
                 : row.period_end,
         status: row.status,
+        provider: row.provider,
         model: row.model,
         promptVersion: row.prompt_version,
         schemaVersion: row.schema_version,
@@ -79,47 +80,12 @@ function publicRun(row) {
 }
 
 function limits(env) {
-    const freeTierOnly = env.AI_GEMINI_FREE_TIER_ONLY !== 'false';
     const daily = Number(env.AI_DAILY_REQUEST_LIMIT || 10);
-    const maxOutput = Number(env.AI_MAX_OUTPUT_TOKENS || 1200);
-    const maxInput = Number(env.AI_MAX_INPUT_TOKENS || 200000);
-    const budget = Number(env.AI_DAILY_BUDGET_VND);
-    const inputPrice = Number(env.AI_INPUT_PRICE_VND_PER_MILLION_TOKENS);
-    const outputPrice = Number(env.AI_OUTPUT_PRICE_VND_PER_MILLION_TOKENS);
+    const input = Number(env.AI_MAX_INPUT_TOKENS || 200000);
     return {
-        freeTierOnly,
         daily: Number.isInteger(daily) && daily > 0 ? Math.min(daily, 100) : 10,
-        maxOutput: Number.isInteger(maxOutput) && maxOutput > 0 ? Math.min(maxOutput, 3000) : 1200,
-        maxInput: Number.isInteger(maxInput) && maxInput > 0 ? Math.min(maxInput, 200000) : 200000,
-        budget,
-        inputPrice,
-        outputPrice,
-        budgetConfigured:
-            !freeTierOnly &&
-            Number.isFinite(budget) &&
-            budget > 0 &&
-            Number.isFinite(inputPrice) &&
-            inputPrice > 0 &&
-            Number.isFinite(outputPrice) &&
-            outputPrice > 0
+        maxInput: Number.isInteger(input) && input > 0 ? Math.min(input, 200000) : 200000
     };
-}
-
-function estimateCost(settings) {
-    if (settings.freeTierOnly) return 0;
-    return (
-        (settings.maxInput * settings.inputPrice + settings.maxOutput * settings.outputPrice) /
-        1000000
-    );
-}
-
-function actualCostFor(usage, settings) {
-    if (settings.freeTierOnly) return null;
-    return usage?.inputTokens != null && usage?.outputTokens != null
-        ? (usage.inputTokens * settings.inputPrice +
-              (usage.outputTokens + (usage.thoughtsTokens || 0)) * settings.outputPrice) /
-              1000000
-        : null;
 }
 
 async function expireInterrupted(db) {
@@ -130,21 +96,17 @@ async function expireInterrupted(db) {
 }
 
 async function dailyUsage(db) {
-    const result = await db.query(
-        `SELECT count(*)::int AS calls,
-                coalesce(sum(coalesce(actual_cost_vnd,estimated_cost_vnd)),0)::text AS reserved_cost
-         FROM ai_analysis_runs
-         WHERE workspace_id=1 AND (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`
-    );
-    return { calls: result.rows[0].calls, cost: Number(result.rows[0].reserved_cost) };
+    const result = await db.query(`SELECT count(*)::int AS calls FROM (
+        SELECT created_at FROM ai_analysis_runs WHERE workspace_id=1
+        UNION ALL
+        SELECT created_at FROM studio_audit WHERE workspace_id=1 AND action='ai.suggestion.request'
+    ) calls WHERE (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`);
+    return result.rows[0].calls;
 }
-
-function aiAnalysisRouter(pool, { provider = createGeminiProvider(), env = process.env } = {}) {
+function aiAnalysisRouter(pool, { env = process.env, provider = createOllamaProvider(env) } = {}) {
     const router = express.Router();
     const settings = limits(env);
-    const providerConfigured = Boolean(
-        provider.configured && (!settings.freeTierOnly || provider.model === FREE_TIER_MODEL)
-    );
+    const providerConfigured = provider.configured;
     const handle = (fn) => async (req, res) => {
         try {
             if (!pool) throw fail('Cần PostgreSQL và migration 012 để dùng AI Analysis.', 503);
@@ -162,40 +124,73 @@ function aiAnalysisRouter(pool, { provider = createGeminiProvider(), env = proce
     };
 
     router.get('/status', async (req, res) => {
+        const info = {
+            provider: 'ollama',
+            providerConfigured,
+            model: provider.model,
+            limitPerDay: settings.daily
+        };
         try {
-            if (!pool)
-                return res.json({
-                    ready: false,
-                    providerConfigured: false,
-                    freeTierOnly: settings.freeTierOnly,
-                    model: provider.model || '',
-                    error: 'Cần PostgreSQL.'
-                });
+            if (!pool) throw fail('Cần PostgreSQL.', 503);
             await expireInterrupted(pool);
-            const daily = await dailyUsage(pool);
+            const calls = await dailyUsage(pool);
+            const available =
+                providerConfigured && (!provider.available || (await provider.available()));
             res.json({
+                ...info,
                 ready: true,
-                providerConfigured,
-                freeTierOnly: settings.freeTierOnly,
-                budgetConfigured: settings.budgetConfigured,
-                model: provider.model || '',
-                limitPerDay: settings.daily,
-                remainingToday: Math.max(0, settings.daily - daily.calls),
-                remainingBudgetVnd:
-                    !settings.freeTierOnly && settings.budgetConfigured
-                        ? Math.max(0, settings.budget - daily.cost)
-                        : null
+                available,
+                remainingToday: Math.max(0, settings.daily - calls)
             });
         } catch {
             res.json({
+                ...info,
                 ready: false,
-                providerConfigured,
-                freeTierOnly: settings.freeTierOnly,
-                model: provider.model || '',
+                available: false,
                 error: 'Cần migration 012 và PostgreSQL.'
             });
         }
     });
+    router.post(
+        '/suggestions',
+        handle(async (req, res) => {
+            if (!['admin', 'manager', 'editor'].includes(req.actor?.role))
+                throw fail('Bạn không có quyền tạo gợi ý.', 403);
+            const kind = req.body?.kind;
+            if (!['campaign', 'post'].includes(kind)) throw fail('Loại gợi ý không hợp lệ.');
+            const brief = { kind };
+            for (const key of ['topic', 'product', 'audience', 'message', 'context']) {
+                const value = req.body[key];
+                if (
+                    typeof value !== 'string' ||
+                    !value.trim() ||
+                    value.length > (key === 'context' ? 500 : 100)
+                )
+                    throw fail('Mô tả thiếu dữ liệu hoặc quá dài.');
+                brief[key] = cleanText(value.trim());
+            }
+            if (!providerConfigured || !provider.suggest)
+                throw fail('Chưa cấu hình Ollama cục bộ.', 503);
+            const client = await pool.connect();
+            try {
+                await client.query('BEGIN');
+                await client.query('SELECT pg_advisory_xact_lock(120012,2)');
+                if ((await dailyUsage(client)) >= settings.daily)
+                    throw fail('Đã đạt hạn mức AI hôm nay.', 429);
+                await audit(client, req.actor, 'ai.suggestion.request', kind, null, null, {
+                    model: provider.model
+                });
+                await client.query('COMMIT');
+            } catch (error) {
+                await client.query('ROLLBACK');
+                throw error;
+            } finally {
+                client.release();
+            }
+            const choices = await provider.suggest(brief);
+            res.json({ choices, model: provider.model });
+        })
+    );
 
     router.post(
         '/imports',
@@ -338,24 +333,14 @@ function aiAnalysisRouter(pool, { provider = createGeminiProvider(), env = proce
                     [inputHash]
                 );
                 if (pending.rowCount) throw fail('Phân tích cùng dữ liệu đang chạy.', 409);
-                if (!providerConfigured)
-                    throw fail(
-                        settings.freeTierOnly && provider.model !== FREE_TIER_MODEL
-                            ? `Chế độ miễn phí chỉ cho phép ${FREE_TIER_MODEL}.`
-                            : 'Dịch vụ AI chưa được cấu hình.',
-                        503
-                    );
-                if (!settings.freeTierOnly && !settings.budgetConfigured)
-                    throw fail('Chưa cấu hình trần ngân sách và đơn giá AI đã kiểm chứng.', 503);
-                const usage = await dailyUsage(client);
-                if (usage.calls >= settings.daily) throw fail('Đã đạt hạn mức AI hôm nay.', 429);
-                const estimatedCost = estimateCost(settings);
-                if (!settings.freeTierOnly && usage.cost + estimatedCost > settings.budget)
-                    throw fail('Không đủ ngân sách AI còn lại hôm nay.', 429);
+                if (!providerConfigured) throw fail('Chưa cấu hình Ollama cục bộ.', 503);
+                if ((await dailyUsage(client)) >= settings.daily)
+                    throw fail('Đã đạt hạn mức AI hôm nay.', 429);
+                const estimatedCost = 0;
                 const id = uuid();
                 const result = await client.query(
-                    `INSERT INTO ai_analysis_runs(id,workspace_id,batch_id,actor_id,page_id,period_start,period_end,input_hash,input_snapshot,kpis,facts,limitations,model,prompt_version,schema_version,status,estimated_cost_vnd)
-                 VALUES($1,1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12,$13,$14,'reserved',$15) RETURNING *`,
+                    `INSERT INTO ai_analysis_runs(id,workspace_id,batch_id,actor_id,page_id,period_start,period_end,input_hash,input_snapshot,kpis,facts,limitations,provider,model,prompt_version,schema_version,status,estimated_cost_vnd)
+                 VALUES($1,1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,'ollama',$12,$13,$14,'reserved',$15) RETURNING *`,
                     [
                         id,
                         req.body.importId,
@@ -408,14 +393,14 @@ function aiAnalysisRouter(pool, { provider = createGeminiProvider(), env = proce
                         run.id,
                         safeError.message,
                         failedUsage ? JSON.stringify(failedUsage) : null,
-                        actualCostFor(failedUsage, settings)
+                        null
                     ]
                 );
                 return res
                     .status(safeError.status)
                     .json({ error: safeError.message, analysis: publicRun(failed.rows[0]) });
             }
-            const actualCost = actualCostFor(result.usage, settings);
+            const actualCost = null;
             const completed = await pool.query(
                 `UPDATE ai_analysis_runs SET status='completed',report=$2::jsonb,usage=$3::jsonb,actual_cost_vnd=$4,finished_at=now()
              WHERE id=$1 RETURNING *`,

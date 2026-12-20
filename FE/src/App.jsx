@@ -29,6 +29,7 @@ import { Avatar, Badge, Button, Empty, Modal, Platform, dateLabel, money } from 
 import { Analytics, EntityPage, InboxPage, RankCheck, Workflows } from './pages.jsx';
 import Dashboard from './Dashboard.jsx';
 import Composer from './Composer.jsx';
+import WritingSuggestions from './WritingSuggestions.jsx';
 import PublishingCalendar from './PublishingCalendar.jsx';
 import { Connections, SocialPosts, socialRequest } from './Social.jsx';
 import { apiFetch } from './Auth.jsx';
@@ -46,7 +47,7 @@ export const navigation = [
         label: 'Liên kết tài khoản',
         icon: Link2,
         group: 'KẾT NỐI',
-        description: 'Danh tính thật. Quyền truy cập rõ ràng.'
+        description: ''
     },
     {
         id: 'dashboard',
@@ -84,7 +85,7 @@ export const navigation = [
         id: 'ads',
         label: 'Quản lý quảng cáo',
         icon: Target,
-        description: 'Đưa ngân sách đến đúng đối tượng.'
+        description: 'Ghi nhận chi phí nội bộ. Các thay đổi ở đây không điều khiển Meta Ads.'
     },
     {
         id: 'channels',
@@ -593,7 +594,7 @@ export default function App({ user, onLogout }) {
                                     <span className="greeting-dot">.</span>
                                 )}
                             </h1>
-                            <p>{current.description}</p>
+                            {current.description && <p>{current.description}</p>}
                         </div>
                         <div className="page-actions">
                             {[
@@ -615,22 +616,25 @@ export default function App({ user, onLogout }) {
                                     </select>
                                 </label>
                             )}
-                            {['dashboard', 'posts', 'calendar'].includes(current.id) && (
-                                <Button icon={Plus} kind="primary" onClick={() => compose()}>
-                                    Tạo bài viết
-                                </Button>
-                            )}
+                            {user.role !== 'viewer' &&
+                                ['dashboard', 'posts', 'calendar'].includes(current.id) && (
+                                    <Button icon={Plus} kind="primary" onClick={() => compose()}>
+                                        Tạo bài viết
+                                    </Button>
+                                )}
                         </div>
                     </div>
-                    <div className="mode-line">
-                        <span className="online-dot" />
-                        <span>
-                            {mode === 'postgres'
-                                ? 'PostgreSQL · Dữ liệu đã lưu trên máy chủ'
-                                : 'Lưu cục bộ · Chưa kết nối PostgreSQL, không có dữ liệu mẫu'}
-                        </span>
-                        <span className="mode-tail">UTC+7 · Asia/Ho_Chi_Minh</span>
-                    </div>
+                    {(current.id !== 'connections' || mode !== 'postgres') && (
+                        <div className="mode-line">
+                            <span className="online-dot" />
+                            <span>
+                                {mode === 'postgres'
+                                    ? 'PostgreSQL · Dữ liệu đã lưu trên máy chủ'
+                                    : 'Lưu cục bộ · Chưa kết nối PostgreSQL, không có dữ liệu mẫu'}
+                            </span>
+                            <span className="mode-tail">UTC+7 · Asia/Ho_Chi_Minh</span>
+                        </div>
+                    )}
                     {['history', 'team', 'data'].includes(current.id) ? (
                         <Administration key={current.id} kind={current.id} />
                     ) : ['connections', 'accounts', 'channels'].includes(current.id) ? (
@@ -781,6 +785,7 @@ export default function App({ user, onLogout }) {
                                                 clicks: 'Lượt nhấp',
                                                 ctr: 'CTR',
                                                 campaign: 'Chiến dịch',
+                                                outline: 'Nội dung chiến dịch',
                                                 traffic: 'Traffic',
                                                 keywords: 'Từ khóa',
                                                 score: 'Điểm hiển thị'
@@ -977,12 +982,12 @@ function QuickSearch({ close }) {
     );
 }
 function EntityEditor({ kind, row, onClose }) {
-    const { data, update, saving } = useWorkspace();
+    const { data, update, saving, user } = useWorkspace();
     const [form, setForm] = useState(() => ({
         name: '',
         platform: 'Facebook',
         status: 'Bản nháp',
-        owner: 'Người dùng cục bộ',
+        owner: user.name || 'Người dùng cục bộ',
         email: '',
         url: '',
         budget: 0,
@@ -1017,7 +1022,7 @@ function EntityEditor({ kind, row, onClose }) {
             return;
         }
         if (kind === 'campaigns' && form.end < form.start) {
-            setError('Ngày kết thúc phải sau ngày bắt đầu.');
+            setError('Ngày kết thúc không được trước ngày bắt đầu.');
             return;
         }
         const collection = collectionFor(kind);
@@ -1039,6 +1044,7 @@ function EntityEditor({ kind, row, onClose }) {
     return (
         <Modal
             title={`${row ? 'Chỉnh sửa' : 'Thêm'} ${{ accounts: 'tài khoản', channels: 'kênh', campaigns: 'chiến dịch', ads: 'quảng cáo', customers: 'khách hàng', rankings: 'từ khóa', competitors: 'đối thủ' }[kind]}`}
+            className={kind === 'campaigns' ? 'campaign-dialog' : ''}
             onClose={onClose}
         >
             <form onSubmit={submit} className="dialog-body">
@@ -1076,6 +1082,28 @@ function EntityEditor({ kind, row, onClose }) {
                         </label>
                     ))}
                 </div>
+                {kind === 'campaigns' && (
+                    <div className="campaign-outline">
+                        <label htmlFor="campaign-outline">Nội dung chiến dịch</label>
+                        <WritingSuggestions
+                            key={form.platform}
+                            campaign
+                            context={form.platform}
+                            replacing={Boolean(form.name || form.outline)}
+                            onApply={({ title, text }) =>
+                                setForm({ ...form, name: title, outline: text })
+                            }
+                        />
+                        <textarea
+                            id="campaign-outline"
+                            maxLength={3000}
+                            rows={4}
+                            placeholder="Thông điệp và ý tưởng bài viết (tùy chọn)"
+                            value={form.outline ?? ''}
+                            onChange={(e) => setForm({ ...form, outline: e.target.value })}
+                        />
+                    </div>
+                )}
                 {['accounts', 'channels', 'competitors', 'rankings', 'ads'].includes(kind) && (
                     <p className="hint">
                         Thao tác lưu dữ liệu quản trị, không kết nối hay thay đổi dữ liệu trên nền

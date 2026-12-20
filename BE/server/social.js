@@ -3,7 +3,11 @@ const axios = require('axios');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { withTemporaryPublicImage, cloudflaredAvailable } = require('./instagram-media-tunnel');
+const {
+    withTemporaryPublicImage,
+    cloudflaredAvailable,
+    cloudflaredPath
+} = require('./instagram-media-tunnel');
 
 const providers = [
     'Facebook',
@@ -82,7 +86,7 @@ function mediaStorageConfigured(env) {
 function mediaHostingAvailable(env) {
     return (
         mediaStorageConfigured(env) ||
-        (env.INSTAGRAM_MEDIA_TUNNEL_ENABLED !== 'false' && cloudflaredAvailable())
+        (env.INSTAGRAM_MEDIA_TUNNEL_ENABLED !== 'false' && cloudflaredAvailable(env))
     );
 }
 function hmac(key, value, encoding) {
@@ -196,6 +200,33 @@ function createSocial({
         env.FACEBOOK_REDIRECT_URI ||
         `http://localhost:${env.PORT || 3000}/api/social/facebook/callback`;
     const threadsRedirectUri = () => env.THREADS_REDIRECT_URI || '';
+    const threadsUiOrigin = () => new URL(threadsRedirectUri() || uiOrigin()).origin;
+    const threadsState = () => {
+        const issuedAt = Date.now().toString(16);
+        const nonce = crypto.randomBytes(32).toString('hex');
+        const payload = `${issuedAt}.${nonce}`;
+        const signature = crypto
+            .createHmac('sha256', Buffer.from(env.SOCIAL_TOKEN_ENCRYPTION_KEY, 'base64'))
+            .update(payload)
+            .digest('hex');
+        return `${payload}.${signature}`;
+    };
+    const validThreadsState = (state) => {
+        const match = /^([a-f0-9]{1,16})\.([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(state || '');
+        if (!match) return false;
+        const issuedAt = parseInt(match[1], 16);
+        if (
+            !Number.isSafeInteger(issuedAt) ||
+            issuedAt > Date.now() ||
+            Date.now() - issuedAt > 600000
+        )
+            return false;
+        const expected = crypto
+            .createHmac('sha256', Buffer.from(env.SOCIAL_TOKEN_ENCRYPTION_KEY, 'base64'))
+            .update(`${match[1]}.${match[2]}`)
+            .digest();
+        return crypto.timingSafeEqual(expected, Buffer.from(match[3], 'hex'));
+    };
     const validThreadsRedirectUri = () => {
         try {
             const uri = new URL(threadsRedirectUri());
@@ -430,6 +461,7 @@ function createSocial({
                 accounts,
                 oauthConfigured: configured(),
                 threadsOauthConfigured: threadsConfigured(),
+                threadsOauthOrigin: threadsConfigured() ? new URL(threadsRedirectUri()).origin : '',
                 providers: providers.map((name) => ({
                     name,
                     supported: name === 'Facebook' || name === 'Threads'
@@ -447,12 +479,7 @@ function createSocial({
                     503,
                     'Cấu hình Threads App ID/Secret, SOCIAL_TOKEN_ENCRYPTION_KEY và callback HTTPS không dùng localhost trên backend trước.'
                 );
-            for (const [key, session] of sessions)
-                if (session.expires < Date.now()) sessions.delete(key);
-            if (sessions.size >= 100)
-                throw new SocialError(429, 'Quá nhiều phiên liên kết. Thử lại sau.');
-            const state = crypto.randomBytes(32).toString('hex');
-            sessions.set(state, { expires: Date.now() + 10 * 60000, provider: 'Threads' });
+            const state = threadsState();
             res.cookie('omni_threads', state, {
                 httpOnly: true,
                 sameSite: 'lax',
@@ -474,19 +501,14 @@ function createSocial({
         let step = 'validate_state';
         let stateFailureReason = null;
         try {
-            const cookie = /(?:^|;\s*)omni_threads=([a-f0-9]{64})(?:;|$)/.exec(
+            const cookie = /(?:^|;\s*)omni_threads=([^;]+)(?:;|$)/.exec(
                 req.get('Cookie') || ''
             )?.[1];
-            const session = cookie && sessions.get(cookie);
             if (!cookie) stateFailureReason = 'cookie_missing';
-            else if (!session) stateFailureReason = 'session_missing';
-            else if (session.provider !== 'Threads') stateFailureReason = 'provider_mismatch';
-            else if (session.expires < Date.now()) stateFailureReason = 'session_expired';
             else if (req.query.state !== cookie) stateFailureReason = 'state_mismatch';
-            else if (session.used) stateFailureReason = 'session_already_used';
+            else if (!validThreadsState(cookie)) stateFailureReason = 'invalid_or_expired_state';
             if (stateFailureReason)
                 throw new SocialError(400, 'State OAuth Threads không hợp lệ hoặc đã hết hạn.');
-            session.used = true;
             if (req.query.error || typeof req.query.code !== 'string')
                 throw new SocialError(400, 'Bạn đã hủy hoặc Threads chưa cấp quyền liên kết.');
             step = 'exchange_code';
@@ -535,10 +557,10 @@ function createSocial({
             const saved = new Map(vault.read().map((item) => [item.id, item]));
             saved.set(account.id, account);
             vault.write([...saved.values()]);
-            sessions.delete(cookie);
             res.clearCookie('omni_threads', { path: '/api/social/threads' });
-            res.redirect(`${uiOrigin()}/#connections`);
+            res.redirect(`${threadsUiOrigin()}/#connections`);
         } catch (error) {
+            res.clearCookie('omni_threads', { path: '/api/social/threads' });
             const providerError = error.response?.data?.error;
             console.error('Threads OAuth callback failed', {
                 step,
@@ -553,7 +575,7 @@ function createSocial({
                 errorName: typeof error.name === 'string' ? error.name : null
             });
             res.redirect(
-                `${uiOrigin()}/?social_error=${encodeURIComponent(publicError(error).error)}#connections`
+                `${threadsUiOrigin()}/?social_error=${encodeURIComponent(publicError(error).error)}#connections`
             );
         }
     });
@@ -927,7 +949,8 @@ function createSocial({
                     });
                 if (mediaStorageConfigured(env))
                     await publishImage(await putPublicMedia(env, http, image, 'Threads'));
-                else await temporaryMedia(image, publishImage);
+                else
+                    await temporaryMedia(image, publishImage, { binaryPath: cloudflaredPath(env) });
             } else {
                 await createAndPublish({ media_type: 'TEXT', text });
             }
@@ -967,7 +990,7 @@ function createSocial({
             if (mediaStorageConfigured(env)) {
                 await publishFromUrl(await putPublicMedia(env, http, image));
             } else {
-                await temporaryMedia(image, publishFromUrl);
+                await temporaryMedia(image, publishFromUrl, { binaryPath: cloudflaredPath(env) });
             }
         } else if (image) {
             const form = new FormData();

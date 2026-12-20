@@ -23,6 +23,12 @@ export async function socialRequest(url, options = {}) {
     }
     return body;
 }
+function displayName(account) {
+    return !account.name || /^(?:(?:Facebook|Instagram|Threads|Page) )?\d+$/i.test(account.name)
+        ? account.platform
+        : account.name;
+}
+
 export function Connections() {
     const {
         social,
@@ -41,6 +47,9 @@ export function Connections() {
     );
     const [disconnect, setDisconnect] = useState(null);
     const [notice, setNotice] = useState('');
+    const threadsOrigin = social.threadsOauthOrigin;
+    const threadsOriginMismatch =
+        threadsOrigin && new URL(threadsOrigin).origin !== window.location.origin;
     useEffect(() => {
         let active = true;
         socialRequest('/api/social/facebook/pages')
@@ -87,11 +96,32 @@ export function Connections() {
             setBusy(false);
         }
     }
+    function connectionLink(name) {
+        const threads = name === 'Threads';
+        const instagram = name === 'Instagram';
+        if (!threads && !instagram && name !== 'Facebook') return <small>Chưa hỗ trợ</small>;
+        const label = 'Thêm tài khoản ' + name;
+        if (!(threads ? social.threadsOauthConfigured : social.oauthConfigured))
+            return (
+                <button type="button" disabled className="button" aria-label={label}>
+                    Thêm
+                </button>
+            );
+        const href = threads
+            ? threadsOriginMismatch
+                ? threadsOrigin + '/#connections'
+                : '/api/social/threads/connect'
+            : '/api/social/facebook/connect';
+        return (
+            <a className="button" href={href} aria-label={label}>
+                Thêm
+            </a>
+        );
+    }
     return (
-        <div className="social-page">
+        <div className="social-page connections-page">
             <Panel
                 title="Tài khoản mạng xã hội"
-                subtitle="Danh tính và trạng thái được xác minh qua API, không dùng tài khoản mẫu."
                 action={
                     <Button icon={RefreshCw} disabled={socialLoading} onClick={refreshSocial}>
                         Kiểm tra lại
@@ -112,100 +142,88 @@ export function Connections() {
                     <p role="status">Đang kiểm tra các tài khoản…</p>
                 ) : (
                     <div className="account-grid">
-                        {social.accounts.map((account) => (
-                            <article className="account-card" key={account.id}>
-                                <div className="account-heading">
-                                    <Avatar name={account.name} src={account.avatar} />
-                                    <div>
-                                        <strong>{account.name}</strong>
-                                        <small>
-                                            <Platform name={account.platform} /> · ID{' '}
-                                            {account.threadsUserId ||
-                                                account.instagramUserId ||
-                                                account.pageId ||
-                                                account.id}
-                                        </small>
-                                        {account.platform === 'Instagram' && account.pageId && (
-                                            <small>
-                                                Liên kết Facebook Page ID {account.pageId}
-                                            </small>
+                        {social.accounts.map((account) => {
+                            const page =
+                                account.platform === 'Instagram' &&
+                                account.pageId &&
+                                social.accounts.find(
+                                    (item) =>
+                                        item.platform === 'Facebook' &&
+                                        item.pageId === account.pageId
+                                );
+                            return (
+                                <article className="account-card" key={account.id}>
+                                    <Platform name={account.platform} />
+                                    <div className="account-heading">
+                                        {account.avatar && (
+                                            <Avatar name={account.name} src={account.avatar} />
+                                        )}
+                                        <div>
+                                            <strong>{displayName(account)}</strong>
+                                            {page && <small>{displayName(page)}</small>}
+                                        </div>
+                                    </div>
+                                    <Badge
+                                        value={
+                                            account.status === 'connected'
+                                                ? 'Đã kết nối'
+                                                : 'Cần kết nối lại'
+                                        }
+                                    />
+                                    <div className="account-actions">
+                                        <Button
+                                            disabled={!account.canPublish}
+                                            onClick={() =>
+                                                compose({
+                                                    accountId: account.id,
+                                                    channels: [account.platform],
+                                                    platform: account.platform
+                                                })
+                                            }
+                                            icon={Plus}
+                                        >
+                                            Tạo bài viết
+                                        </Button>
+                                        {account.platform === 'Facebook' && (
+                                            <Button
+                                                disabled={!account.canPublish}
+                                                onClick={() => {
+                                                    selectSocialAccount(account.id);
+                                                    navigate('posts');
+                                                }}
+                                            >
+                                                Xem bài trên Page
+                                            </Button>
+                                        )}
+                                        {account.source === 'oauth' && (
+                                            <Button
+                                                kind="danger"
+                                                onClick={() => setDisconnect(account)}
+                                            >
+                                                Ngắt liên kết
+                                            </Button>
                                         )}
                                     </div>
-                                </div>
-                                <Badge
-                                    value={
-                                        account.status === 'connected'
-                                            ? 'Đã kết nối'
-                                            : 'Cần kết nối lại'
-                                    }
-                                />
-                                {account.error && <p className="danger-text">{account.error}</p>}
-                                {account.publishBlockedReason && (
-                                    <p className="hint">{account.publishBlockedReason}</p>
-                                )}
-                                {account.instagramLinkError && (
-                                    <p className="hint">
-                                        Kiểm tra liên kết Instagram: {account.instagramLinkError}
-                                    </p>
-                                )}
-                                <div className="account-actions">
-                                    <Button
-                                        disabled={!account.canPublish}
-                                        onClick={() =>
-                                            compose({
-                                                accountId: account.id,
-                                                channels: [account.platform],
-                                                platform: account.platform
-                                            })
-                                        }
-                                        icon={Plus}
-                                    >
-                                        Tạo bài viết
-                                    </Button>
-                                    <Button
-                                        disabled={
-                                            !account.canPublish ||
-                                            ['Instagram', 'Threads'].includes(account.platform)
-                                        }
-                                        onClick={() => {
-                                            selectSocialAccount(account.id);
-                                            navigate('posts');
-                                        }}
-                                    >
-                                        {['Instagram', 'Threads'].includes(account.platform)
-                                            ? `Đọc bài ${account.platform} chưa hỗ trợ`
-                                            : 'Xem bài trên Page'}
-                                    </Button>
-                                    {account.source === 'oauth' && (
-                                        <Button
-                                            kind="danger"
-                                            onClick={() => setDisconnect(account)}
-                                        >
-                                            Ngắt liên kết
-                                        </Button>
+                                    {(account.error ||
+                                        account.publishBlockedReason ||
+                                        account.instagramLinkError) && (
+                                        <small className="danger-text">
+                                            {account.error ||
+                                                account.publishBlockedReason ||
+                                                account.instagramLinkError}
+                                        </small>
                                     )}
-                                </div>
-                                <p className="hint">
-                                    {account.source === 'env'
-                                        ? 'Kết nối bằng token cấu hình trên backend.'
-                                        : 'Kết nối bằng Facebook Login; token được mã hóa trên backend.'}
-                                </p>
-                            </article>
-                        ))}
+                                </article>
+                            );
+                        })}
                         {!social.accounts.length && (
-                            <Empty
-                                title="Chưa có tài khoản được liên kết"
-                                description="Liên kết Facebook hoặc cấu hình Page Token hợp lệ trên backend để bắt đầu."
-                            />
+                            <Empty title="Chưa có tài khoản được liên kết" />
                         )}
                     </div>
                 )}
             </Panel>
             {!!pages.length && (
-                <Panel
-                    title="Chọn Page được phép quản lý"
-                    subtitle="Chỉ Page được Facebook cấp quyền tạo nội dung mới có trong danh sách."
-                >
+                <Panel title="Chọn Page được phép quản lý">
                     <div className="page-picker">
                         {pages.map((page) => (
                             <label key={page.id}>
@@ -223,13 +241,13 @@ export function Connections() {
                                 <Avatar name={page.name} src={page.avatar} />
                                 <span>
                                     {page.name}
-                                    <small>ID {page.id}</small>
+
                                     {page.instagramAccount && (
                                         <small>
                                             Instagram đã liên kết
                                             {page.instagramAccount.username
                                                 ? ` @${page.instagramAccount.username}`
-                                                : ` ID ${page.instagramAccount.id}`}
+                                                : ''}
                                         </small>
                                     )}
                                 </span>
@@ -245,54 +263,18 @@ export function Connections() {
                     </Button>
                 </Panel>
             )}
-            <Panel
-                title="Thêm kết nối"
-                subtitle="Cấp quyền tại trang chính thức của nền tảng. Không nhập token vào frontend."
-            >
-                <div className="provider-grid">
-                    {social.providers.map((provider) => (
-                        <div className="provider-card" key={provider.name}>
-                            <Platform name={provider.name} />
-                            <p>
-                                {provider.name === 'Instagram'
-                                    ? 'Tài khoản Professional liên kết với Page có thể được phát hiện. Đăng local dùng Cloudflare Tunnel tạm; triển khai cần kho media công khai.'
-                                    : provider.name === 'Threads'
-                                      ? 'Liên kết tài khoản Threads bằng OAuth. Hỗ trợ đăng chữ tối đa 500 ký tự và ảnh JPG; đăng ảnh cần URL media công khai tạm hoặc bucket.'
-                                      : provider.supported
-                                        ? 'Liên kết Page, xem/sửa/xóa bài đã đăng và đăng văn bản kèm ảnh.'
-                                        : 'Chưa triển khai adapter/API cho nền tảng này. Tài khoản sẽ không xuất hiện trong trình soạn.'}
-                            </p>
-                            {provider.supported &&
-                            (provider.name === 'Threads'
-                                ? social.threadsOauthConfigured
-                                : social.oauthConfigured) ? (
-                                <a
-                                    className="button primary"
-                                    href={
-                                        provider.name === 'Threads'
-                                            ? '/api/social/threads/connect'
-                                            : '/api/social/facebook/connect'
-                                    }
-                                >
-                                    <Link2 size={16} /> Liên kết {provider.name}
-                                </a>
-                            ) : (
-                                <Button disabled>
-                                    {provider.supported
-                                        ? 'Cần cấu hình ứng dụng Meta'
-                                        : 'Chưa hỗ trợ kết nối'}
-                                </Button>
-                            )}
-                        </div>
-                    ))}
-                </div>
-                {!social.oauthConfigured && (
-                    <p className="hint">
-                        Luồng cấp quyền cần App ID, App Secret và URL callback của ứng dụng Meta
-                        trên backend. Page Token trong BE/.env vẫn dùng được độc lập.
-                    </p>
-                )}
-            </Panel>
+            {social.providers.length > 0 && (
+                <Panel title="Thêm tài khoản">
+                    <div className="provider-grid">
+                        {social.providers.map((provider) => (
+                            <div className="provider-card" key={provider.name}>
+                                <Platform name={provider.name} />
+                                {connectionLink(provider.name)}
+                            </div>
+                        ))}
+                    </div>
+                </Panel>
+            )}
             {disconnect && (
                 <Modal title="Ngắt liên kết tài khoản?" onClose={() => setDisconnect(null)}>
                     <div className="dialog-body">
@@ -651,8 +633,8 @@ export function SocialPosts({ initialTab = 'planner' }) {
                                     {plansLoaded && (
                                         <small className="remote-post-origin">
                                             {plannedPostIds.has(post.id)
-                                                ? 'Có trong lịch và quy trình duyệt'
-                                                : 'Không khớp ID bài trong kế hoạch duyệt'}
+                                                ? 'Có trong kế hoạch đã duyệt'
+                                                : 'Chưa tìm thấy bài này trong kế hoạch đã duyệt'}
                                         </small>
                                     )}
                                     <p className="remote-post-message">

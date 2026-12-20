@@ -327,19 +327,51 @@ test('Threads OAuth callback stores only an encrypted-vault account after valid 
         if (url.endsWith('/me')) return { data: { id: '555', username: 'test.user' } };
         return { data: { id: '123', name: 'ITM' } };
     };
+    let cookie;
+    let state;
     await withApi(f.service, async (base) => {
         const start = await fetch(base + '/api/social/threads/connect', { redirect: 'manual' });
-        const cookie = start.headers.get('set-cookie').split(';')[0];
-        const state = new URL(start.headers.get('location')).searchParams.get('state');
+        cookie = start.headers.get('set-cookie').split(';')[0];
+        state = new URL(start.headers.get('location')).searchParams.get('state');
+    });
+    const restarted = createSocial({ env: f.env, http: f.http, vault: f.vault });
+    await withApi(restarted, async (base) => {
         const callback = await fetch(
             base + `/api/social/threads/callback?state=${state}&code=oauth-code`,
             { headers: { Cookie: cookie }, redirect: 'manual' }
         );
         assert.equal(callback.status, 302);
+        assert.equal(callback.headers.get('location'), 'https://studio.example.test/#connections');
         assert.equal(f.vault.read()[0].id, 'threads:555');
         assert.equal(f.vault.read()[0].token, 'long-lived-token');
         assert.equal(f.vault.read()[0].expiresAt > Date.now(), true);
         assert.ok(!JSON.stringify(f.vault.read()).includes('threads-secret'));
+    });
+});
+
+test('Threads callback rejects missing browser cookie and forged state', async () => {
+    const f = setup({
+        THREADS_APP_ID: 'threads-app',
+        THREADS_APP_SECRET: 'threads-secret',
+        THREADS_REDIRECT_URI: 'https://studio.example.test/api/social/threads/callback'
+    });
+    await withApi(f.service, async (base) => {
+        const start = await fetch(base + '/api/social/threads/connect', { redirect: 'manual' });
+        const state = new URL(start.headers.get('location')).searchParams.get('state');
+        const callback = await fetch(
+            base + `/api/social/threads/callback?state=${state}&code=oauth-code`,
+            { redirect: 'manual' }
+        );
+        assert.equal(callback.status, 302);
+        assert.match(callback.headers.get('location'), /social_error=/);
+        const forged = state.slice(0, -1) + (state.endsWith('0') ? '1' : '0');
+        const forgedCallback = await fetch(
+            base + `/api/social/threads/callback?state=${forged}&code=oauth-code`,
+            { headers: { Cookie: `omni_threads=${forged}` }, redirect: 'manual' }
+        );
+        assert.match(forgedCallback.headers.get('location'), /social_error=/);
+        assert.equal(f.vault.read().length, 0);
+        assert.equal(f.calls.filter((call) => call.method === 'POST').length, 0);
     });
 });
 test('temporary Instagram media tunnel exposes only the one-time image path and closes it after publishing', async () => {

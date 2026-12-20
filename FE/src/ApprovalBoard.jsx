@@ -108,8 +108,8 @@ export default function ApprovalBoard() {
             await load();
             window.dispatchEvent(new Event('publishing-plans-changed'));
         } catch (e) {
-            setError(e.message);
             await load();
+            setError(e.message);
         } finally {
             setBusy(false);
         }
@@ -129,8 +129,8 @@ export default function ApprovalBoard() {
             await load();
             window.dispatchEvent(new Event('publishing-plans-changed'));
         } catch (e) {
-            setError(e.message);
             await load();
+            setError(e.message);
         } finally {
             setBusy(false);
         }
@@ -144,6 +144,7 @@ export default function ApprovalBoard() {
         exportRows(
             visible.map((item) => ({
                 name: item.name,
+                version: item.version,
                 status: reviewStatus(item),
                 creator: item.createdByName || '—',
                 account: accountNames(item),
@@ -154,6 +155,7 @@ export default function ApprovalBoard() {
             })),
             [
                 ['name', 'Bài viết'],
+                ['version', 'Phiên bản'],
                 ['status', 'Trạng thái'],
                 ['creator', 'Người tạo'],
                 ['account', 'Page'],
@@ -237,7 +239,7 @@ export default function ApprovalBoard() {
             >
                 <table>
                     <colgroup>
-                        {[44, 280, 140, 130, 200, 170, 170, 160, 180, 190].map((width, index) => (
+                        {[42, 235, 135, 168, 175, 190].map((width, index) => (
                             <col key={index} style={{ width }} />
                         ))}
                     </colgroup>
@@ -246,12 +248,8 @@ export default function ApprovalBoard() {
                             <th scope="col">#</th>
                             <th scope="col">Bài viết</th>
                             <th scope="col">Trạng thái</th>
-                            <th scope="col">Người tạo</th>
-                            <th scope="col">Page</th>
-                            <th scope="col">Giờ đăng dự kiến</th>
-                            <th scope="col">Người duyệt / từ chối</th>
-                            <th scope="col">Thời điểm xử lý</th>
-                            <th scope="col">Lý do</th>
+                            <th scope="col">Page và giờ đăng</th>
+                            <th scope="col">Lịch sử xử lý</th>
                             <th scope="col">Thao tác</th>
                         </tr>
                     </thead>
@@ -272,6 +270,9 @@ export default function ApprovalBoard() {
                                     >
                                         {item.name}
                                     </button>
+                                    <small>
+                                        Phiên bản {item.version} · {item.createdByName || '—'}
+                                    </small>
                                 </td>
                                 <td>
                                     <span
@@ -280,17 +281,15 @@ export default function ApprovalBoard() {
                                         {reviewStatus(item)}
                                     </span>
                                 </td>
-                                <td title={item.createdByName || ''}>
-                                    {item.createdByName || '—'}
+                                <td title={accountNames(item)}>
+                                    {accountNames(item) || '—'}
+                                    <small>{dateTime(item.scheduledAt)}</small>
                                 </td>
-                                <td title={accountNames(item)}>{accountNames(item) || '—'}</td>
-                                <td>{dateTime(item.scheduledAt)}</td>
-                                <td title={item.reviewedByName || ''}>
-                                    {item.reviewedByName || '—'}
-                                </td>
-                                <td>{dateTime(item.reviewedAt)}</td>
                                 <td title={item.rejectionReason || ''}>
-                                    {item.rejectionReason || '—'}
+                                    {item.reviewedByName ||
+                                        (item.status === 'pending' ? 'Chờ quyết định' : '—')}
+                                    {item.reviewedAt && <small>{dateTime(item.reviewedAt)}</small>}
+                                    {item.rejectionReason && <small>{item.rejectionReason}</small>}
                                 </td>
                                 <td>
                                     <div className="approval-actions">
@@ -368,7 +367,16 @@ export default function ApprovalBoard() {
             {rejecting && (
                 <Modal title="Từ chối bài viết" onClose={() => setRejecting(null)}>
                     <div className="dialog-body">
-                        <p>{rejecting.name}</p>
+                        <h3>{rejecting.name}</h3>
+                        {error && (
+                            <p role="alert" className="form-error">
+                                {error}
+                            </p>
+                        )}
+                        <p>
+                            Phiên bản {rejecting.version} · {accountNames(rejecting)}
+                        </p>
+                        <p className="approval-detail-content">{rejecting.items?.[0]?.content}</p>
                         <label className="approval-reject-field">
                             Lý do để người tạo sửa bài
                             <textarea
@@ -413,22 +421,43 @@ export default function ApprovalBoard() {
                 </Modal>
             )}
             {detail && (
-                <Modal title="Chi tiết bài duyệt" onClose={() => setDetail(null)}>
+                <Modal
+                    title="Chi tiết bài duyệt"
+                    className="review-dialog"
+                    onClose={() => setDetail(null)}
+                >
                     <div className="dialog-body">
-                        <h3 className="approval-detail-title" data-testid="approval-name">
-                            {detail.name}
-                        </h3>
-                        <p>
-                            <strong>ID bài:</strong>{' '}
-                            <span data-testid="approval-plan-id">{detail.id}</span>
+                        <div className="review-header">
+                            <h3 className="approval-detail-title" data-testid="approval-name">
+                                {detail.name}
+                            </h3>
+                            <span className={`approval-state state-${detail.status}`}>
+                                {reviewStatus(detail)}
+                            </span>
+                        </div>
+                        <p className="review-reference">
+                            Phiên bản{' '}
+                            <strong data-testid="approval-plan-version">{detail.version}</strong> ·
+                            ID <span data-testid="approval-plan-id">{detail.id}</span>
                         </p>
-                        <p>
-                            <strong>Phiên bản:</strong>{' '}
-                            <span data-testid="approval-plan-version">{detail.version}</span>
-                        </p>
-                        <p>
-                            <strong>Trạng thái:</strong> {reviewStatus(detail)}
-                        </p>
+                        <dl className="review-meta">
+                            <div>
+                                <dt>Người tạo</dt>
+                                <dd data-testid="approval-creator">
+                                    {detail.createdByName || '—'}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Facebook Page</dt>
+                                <dd data-testid="approval-pages">{accountNames(detail) || '—'}</dd>
+                            </div>
+                            <div>
+                                <dt>Giờ đăng dự kiến (GMT+7)</dt>
+                                <dd data-testid="approval-scheduled-at">
+                                    {dateTime(detail.scheduledAt)}
+                                </dd>
+                            </div>
+                        </dl>
                         {detail.providerPostIds?.length > 0 && (
                             <div>
                                 <strong>Bài Facebook đã ghi nhận:</strong>{' '}
@@ -448,31 +477,11 @@ export default function ApprovalBoard() {
                                 </p>
                             </div>
                         )}
-                        <p>
-                            <strong>Người tạo:</strong>{' '}
-                            <span data-testid="approval-creator">
-                                {detail.createdByName || '—'}
-                            </span>
-                        </p>
-                        <p>
-                            <strong>Page:</strong>{' '}
-                            <span data-testid="approval-pages">{accountNames(detail) || '—'}</span>
-                        </p>
-                        <p>
-                            <strong>Giờ đăng dự kiến:</strong>{' '}
-                            <span data-testid="approval-scheduled-at">
-                                {dateTime(detail.scheduledAt)}
-                            </span>
-                        </p>
-                        <p>
-                            <strong>Người duyệt / từ chối:</strong> {detail.reviewedByName || '—'}
-                        </p>
-                        <p>
-                            <strong>Thời điểm xử lý:</strong> {dateTime(detail.reviewedAt)}
-                        </p>
                         {detail.items?.map((content, index) => (
                             <div key={index}>
-                                <strong>Nội dung {index + 1}:</strong>
+                                <strong>
+                                    {index === 0 ? 'Bài viết chính' : `Bài nối tiếp ${index}`}
+                                </strong>
                                 <p
                                     className="approval-detail-content"
                                     data-testid="approval-content"
@@ -481,10 +490,44 @@ export default function ApprovalBoard() {
                                 </p>
                             </div>
                         ))}
-                        {detail.rejectionReason && (
+                        <div className="review-decision">
+                            <strong>Lịch sử xử lý</strong>
                             <p>
-                                <strong>Lý do từ chối:</strong> {detail.rejectionReason}
+                                {detail.reviewedAt
+                                    ? `${detail.reviewedByName || '—'} · ${dateTime(detail.reviewedAt)}`
+                                    : 'Chưa ghi nhận quyết định duyệt cho phiên bản này.'}
                             </p>
+                            {detail.rejectionReason && (
+                                <p className="review-reason">
+                                    <strong>Lý do từ chối</strong> · {detail.rejectionReason}
+                                </p>
+                            )}
+                        </div>
+                        {canReview && detail.status === 'pending' && !detail.isLocked && (
+                            <div className="dialog-footer">
+                                <Button
+                                    disabled={busy}
+                                    kind="danger"
+                                    onClick={() => {
+                                        setDetail(null);
+                                        setReason('');
+                                        setError('');
+                                        setRejecting(detail);
+                                    }}
+                                >
+                                    Từ chối
+                                </Button>
+                                <Button
+                                    disabled={busy}
+                                    kind="primary"
+                                    onClick={() => {
+                                        setDetail(null);
+                                        decide(detail, 'approve');
+                                    }}
+                                >
+                                    Duyệt và lên lịch
+                                </Button>
+                            </div>
                         )}
                     </div>
                 </Modal>

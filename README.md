@@ -151,7 +151,7 @@ Chế độ này dùng một tiến trình Express cho cả API và file tĩnh R
 | Màn hình                | Thao tác prototype                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------------------- |
 | Tổng quan               | Hàng chờ duyệt, lịch 7 ngày, lượt đăng, kết nối tài khoản, bản ghi workspace và metrics đã lưu |
-| AI Analysis             | Nhập chỉ số Facebook Page theo kỳ, KPI/facts, yêu cầu Gemini, xem căn cứ và lịch sử            |
+| AI Analysis             | Nhập chỉ số Facebook Page theo kỳ, KPI/facts, yêu cầu Ollama, xem căn cứ và lịch sử            |
 | Lịch nội dung           | Tuần/tháng, chuyển kỳ, lọc kênh/trạng thái, tạo bài từ ô ngày                                  |
 | Hộp thư đa kênh         | Tìm/lọc, xem khách hàng, lưu phản hồi demo, đánh dấu xử lý                                     |
 | Cài đặt tài khoản       | Thêm/sửa/xóa bản ghi quản trị                                                                  |
@@ -166,7 +166,7 @@ Chế độ này dùng một tiến trình Express cho cả API và file tĩnh R
 | Thứ hạng từ khóa Omni   | Theo dõi từ khóa và tăng/giảm hạng demo                                                        |
 | gCompare                | So sánh đối thủ, traffic và điểm hiển thị demo                                                 |
 | gCheck                  | Form, loading, kết quả mô phỏng và lịch sử                                                     |
-| Workflow & RPA          | Theo dõi email duyệt bài, chạy Playwright chụp Dashboard/xuất CSV; cấu hình n8n                |
+| Workflow & RPA          | Theo dõi email duyệt bài và các lượt xuất CSV bằng Playwright; cấu hình n8n                    |
 
 Bảng hỗ trợ tìm kiếm, lọc kênh, sort, phân trang và CSV. Có xác nhận xóa, loading/empty/error, modal native hỗ trợ Escape/focus, mobile sidebar thu gọn và inbox một cột. Bảng/lịch cuộn trong vùng riêng khi hẹp.
 
@@ -178,7 +178,7 @@ Trang **Tổng quan** đọc `GET /api/dashboard?period=week|month` để hiển
 
 CSV dùng UTF-8, header `providerPostId,periodStart,periodEnd,timezone,reach,impressions,interactions,linkClicks,text`. Mỗi hàng là một bài trong đúng kỳ đã chọn. `reach`, `impressions` và `interactions` là số đếm không âm của kỳ; `linkClicks` có thể trống. `interactions` nghĩa là tổng reaction, comment và share; `linkClicks` là lượt nhấp liên kết cùng kỳ. Snapshot lifetime/cumulative không hợp lệ. Trùng Page + post + kỳ hoặc kỳ chồng lấn của cùng bài bị từ chối. Tổng reach theo bài **không phải** unique reach của Page. Backend tính `interactions / reach × 100` và `linkClicks / impressions × 100`; mẫu số thiếu/0 cho kết quả `null` kèm lý do. Không suy ra ROI, ROAS hoặc CPL từ các cột này. Phạm vi báo cáo là **các bài đã chọn**, không tự nhận là toàn Page.
 
-Luồng sử dụng: đăng nhập Admin/Manager, mở AI Analysis, chọn Page/kỳ và xem trước hàng CSV hoặc nhập tay; sửa lỗi trước khi lưu batch. Xem KPI/fact và vùng xem trước đúng dữ liệu sẽ rời server tới Gemini, rồi bấm **Phân tích bằng AI**. AI chỉ giải thích facts bằng tiếng Việt và đề xuất tối đa 3 thử nghiệm; từng nhận xét mở được fact ID/căn cứ. Danh sách lịch sử mở lại báo cáo đã lưu; có xuất CSV và in từ trình duyệt. Đổi Page/kỳ hoặc filter không tự gọi AI. Editor/Viewer được xem lịch sử nhưng không tạo yêu cầu có chi phí. AI không sửa ngân sách, lịch đăng hoặc bài viết. Nếu provider lỗi, KPI đã tính vẫn xem được và UI báo lỗi thật.
+Luồng sử dụng: đăng nhập Admin/Manager, mở AI Analysis, chọn Page/kỳ và xem trước hàng CSV hoặc nhập tay; sửa lỗi trước khi lưu batch. Xem KPI/fact và vùng xem trước đúng dữ liệu gửi tới Ollama trên cùng máy, rồi bấm **Yêu cầu AI phân tích**. AI chỉ giải thích facts bằng tiếng Việt và đề xuất tối đa 3 thử nghiệm; từng nhận xét mở được fact ID/căn cứ. Danh sách lịch sử mở lại báo cáo đã lưu; có xuất CSV và in từ trình duyệt. Đổi Page/kỳ hoặc filter không tự gọi AI. Editor/Viewer được xem lịch sử nhưng không tạo báo cáo phân tích. AI không sửa ngân sách, lịch đăng hoặc bài viết. Nếu provider lỗi, KPI đã tính vẫn xem được và UI báo lỗi thật.
 
 Trên database dev được phép cập nhật, chạy migration 012 và generate Prisma Client trước khi mở AI Analysis:
 
@@ -190,22 +190,19 @@ npm run db:generate
 **Không chạy migration chỉ để kiểm tra trên database người dùng**; `npm run test:database` dùng schema tạm riêng. Điền các biến dưới đây trong `BE/.env` riêng tư, khởi động lại backend. Không đưa API key vào biến `VITE_`, workspace, CSV hoặc Git.
 
 ```dotenv
-AI_GEMINI_API_KEY=
-AI_GEMINI_MODEL=gemini-2.5-flash-lite
-AI_GEMINI_FREE_TIER_ONLY=true
+OLLAMA_PORT=11434
+OLLAMA_MODEL=qwen2.5:3b
 AI_DAILY_REQUEST_LIMIT=10
 AI_MAX_INPUT_TOKENS=200000
 AI_MAX_OUTPUT_TOKENS=1200
-AI_TIMEOUT_MS=20000
+AI_TIMEOUT_MS=90000
 ```
 
-Mặc định backend chỉ cho phép `gemini-2.5-flash-lite`, model có input/output miễn phí trong [Gemini API Free Tier](https://ai.google.dev/gemini-api/docs/pricing) và [hỗ trợ structured output](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-lite). Tạo API key bằng **project có Billing Tier = Free**, không liên kết tài khoản thanh toán; kiểm tra trạng thái này trong [AI Studio](https://ai.google.dev/gemini-api/docs/billing) trước khi điền key. Backend không thể tự xác minh tier của project chỉ từ API key: `AI_GEMINI_FREE_TIER_ONLY=true` khóa model và bỏ yêu cầu đơn giá, nhưng không tự biến key Paid Tier thành miễn phí. Quota thực tế do Google quyết định; xem trong AI Studio. Free Tier cho phép Google dùng nội dung gửi lên để cải thiện sản phẩm, nên chỉ gửi dữ liệu mẫu hoặc dữ liệu được phép chia sẻ.
+Chạy Ollama trên cùng máy với Express tại `127.0.0.1`. Dùng model đã cài có hỗ trợ JSON theo schema hoặc tải bằng `ollama pull qwen2.5:3b` nếu chọn model mặc định. Kiểm tra bằng `ollama list`. Đặt `OLLAMA_NO_CLOUD=1` trong môi trường của dịch vụ Ollama để vô hiệu hóa tính năng đám mây. Backend chỉ dùng [danh sách model](https://docs.ollama.com/api/tags) và [chat có cấu trúc](https://docs.ollama.com/capabilities/structured-outputs) ở địa chỉ loopback. Không tự tải model, không dùng khóa AI cũ. `GET /api/ai/status` trả `ready` cho PostgreSQL và `available` khi tìm thấy model. Khi Ollama tắt, vẫn xem được KPI và lịch sử.
 
-`AI_MAX_INPUT_TOKENS` dùng số byte UTF-8 như một cận trên thận trọng cho token đầu vào; giảm giá trị này có thể từ chối báo cáo nhiều bài/text dài. Hạn mức nội bộ mặc định là 10 yêu cầu/ngày cho workspace, cache theo snapshot và version để tránh gọi lại không cần thiết. Trong chế độ Free Tier, báo cáo lưu usage token nhưng chi phí VND thực tế là `null` vì ứng dụng không kiểm chứng billing; không cần cấu hình ngân sách hoặc đơn giá. Không có key thì KPI vẫn xem được, AI báo chưa cấu hình. Test tự động dùng provider mock, không gọi Gemini thật.
+Trong form chiến dịch hoặc trình soạn có tài khoản được chọn, Admin, Manager và Editor kiểm tra bối cảnh và bốn trường mô tả rồi bấm **Tạo gợi ý**. `POST /api/ai/suggestions` nhận `kind` (campaign/post), `topic`, `product`, `audience`, `message` và `context`. Người dùng chọn một trong tối đa ba phương án, chỉnh sửa rồi mới lưu. Trường `campaigns[].outline` tùy chọn chứa tối đa 3.000 ký tự. Không đổi trạng thái, giờ đăng hoặc tự duyệt.
 
-Chỉ khi chủ động dùng Paid Tier: đặt `AI_GEMINI_FREE_TIER_ONLY=false`, chọn `AI_GEMINI_MODEL` hỗ trợ structured output, và khai báo `AI_DAILY_BUDGET_VND`, `AI_INPUT_PRICE_VND_PER_MILLION_TOKENS`, `AI_OUTPUT_PRICE_VND_PER_MILLION_TOKENS` theo [giá hiện hành](https://ai.google.dev/gemini-api/docs/pricing) và tỷ giá áp dụng. Backend khi đó mới cho gọi sau khi có ngân sách/đơn giá dương; timeout vẫn có thể phát sinh chi phí và usage không rõ được giữ `null`.
-
-Demo an toàn: dùng một Page thử đã liên kết, chọn một CSV tổng hợp `V01` với nguồn `demo`, kiểm tra preview và KPI, mở vùng dữ liệu gửi AI; chỉ bấm phân tích thật sau khi đã kiểm tra key thuộc project Free Tier. Sau đó mở căn cứ từng nhận xét, lịch sử, CSV/in; thử `V04` để xem mẫu số 0 và tắt provider để xem lỗi mà KPI vẫn còn. Không cần bật publishing worker, gửi email hoặc đăng bài.
+Mặc định workspace có 10 lượt/ngày dùng chung cho phân tích và gợi ý, kể cả lượt gọi lỗi. Báo cáo đã lưu có cache theo dữ liệu, model và phiên bản prompt. Giới hạn đầu vào phân tích tính thận trọng theo byte UTF-8. Chọn ít bài hơn nếu vượt cửa sổ ngữ cảnh của model. Test dùng provider mô phỏng. Khi demo bằng CSV tổng hợp, chọn nguồn `demo`.
 
 ## PostgreSQL và n8n
 
@@ -269,7 +266,7 @@ Workflow chỉ đánh dấu `sent` sau node SMTP thành công. Mỗi recipient/p
 
 #### 5. Chạy RPA theo lịch (tùy chọn)
 
-Import thêm [workflow chụp Dashboard](BE/workflows/rpa-dashboard.n8n.json) (08:00 hằng ngày) và [workflow xuất CSV](BE/workflows/rpa-weekly-csv.n8n.json) (08:15 thứ Hai), gán PostgreSQL credential. Hai workflow chỉ xếp việc. Cùng worker RPA có thể chụp Dashboard/xuất CSV vào `BE/rpa/output/<run-id>/`; tải file từ **Workflow & RPA**. CSV là bản xuất nghiệp vụ, không thay thế backup PostgreSQL.
+Import [workflow xuất CSV](BE/workflows/rpa-weekly-csv.n8n.json) (08:15 thứ Hai) và gán PostgreSQL credential. n8n xếp job, worker RPA xuất số liệu bài viết và traffic vào `BE/rpa/output/<run-id>/`. Admin/Manager xem trạng thái và tải tệp CSV mở được trong Excel tại **Workflow & RPA**. Nếu đã import workflow tạo ảnh Dashboard từ phiên bản cũ, hãy tắt workflow đó trong n8n trước khi áp dụng migration 014.
 
 Các workflow JSON trong repo mặc định chưa Publish. Demo dùng SMTP mock; việc gửi email thật cần credential do chủ hộp thư tự nhập và tự kích hoạt n8n.
 
@@ -306,7 +303,7 @@ Cần PAGE_ID và PAGE_ACCESS_TOKEN trên server cho Facebook. Trong trình so�
 
 ## Đăng bài Threads
 
-Threads dùng OAuth riêng của Threads App. Meta không chấp nhận `localhost` cho redirect OAuth Threads và yêu cầu HTTPS; dùng Quick Tunnel HTTPS trỏ vào Vite. Chạy `npm run dev` trước, rồi terminal thứ ba chạy `cloudflared tunnel --url http://localhost:5173`; lấy hostname `https://...trycloudflare.com` hiện ra. Dừng Vite rồi mở lại trong PowerShell với `$env:THREADS_DEV_HOST='...trycloudflare.com'; npm run dev` (chỉ hostname, không có `https://`). Điền `SOCIAL_UI_ORIGIN` bằng origin tunnel và `THREADS_REDIRECT_URI` bằng `<origin tunnel>/api/social/threads/callback` trong `BE/.env`; thêm chính xác callback đó vào Threads App Dashboard. Điền Threads App ID/Secret riêng, bật Threads use case cùng quyền `threads_basic` và `threads_content_publish`, rồi khởi động lại API. Giữ cả Vite và tunnel chạy, sau đó mở Omni Studio bằng URL tunnel để đăng nhập và liên kết. Khóa `SOCIAL_TOKEN_ENCRYPTION_KEY` hiện có dùng chung để mã hóa token trong vault backend.
+Threads dùng OAuth riêng của Threads App. Meta không chấp nhận `localhost` cho redirect OAuth Threads và yêu cầu HTTPS; dùng Quick Tunnel HTTPS trỏ vào Vite. Chạy `npm run dev` trước, rồi terminal thứ ba chạy `cloudflared tunnel --url http://localhost:5173`; lấy hostname `https://...trycloudflare.com` hiện ra. Dừng Vite rồi mở lại trong PowerShell với `$env:THREADS_DEV_HOST='...trycloudflare.com'; npm run dev` (chỉ hostname, không có `https://`). Điền một dòng `SOCIAL_UI_ORIGIN` bằng origin tunnel và `THREADS_REDIRECT_URI` bằng `<origin tunnel>/api/social/threads/callback` trong `BE/.env`; thêm chính xác callback đó vào Threads App Dashboard. Điền Threads App ID/Secret riêng, bật Threads use case cùng quyền `threads_basic` và `threads_content_publish`, rồi khởi động lại API. Giữ cả Vite và tunnel chạy, sau đó mở Omni Studio bằng URL tunnel để đăng nhập và liên kết. Cookie đăng nhập ở localhost không dùng được trên hostname tunnel, nên cần đăng nhập lại một lần tại tunnel trước khi bấm liên kết. State OAuth có chữ ký và hiệu lực 10 phút, vẫn kiểm tra được nếu API khởi động lại trong lúc cấp quyền. Khóa `SOCIAL_TOKEN_ENCRYPTION_KEY` hiện có dùng chung để mã hóa token trong vault backend; không đổi khóa khi đã có token lưu.
 
 Sau khi liên kết tài khoản ở **Liên kết tài khoản**, Composer cho đăng văn bản tối đa 500 ký tự hoặc một ảnh JPG tối đa 1 MB. Đăng chữ không cần dịch vụ media; đăng ảnh dùng Quick Tunnel nếu đã cài `cloudflared`, hoặc bucket công khai cấu hình qua các biến `INSTAGRAM_MEDIA_*`. Callback đổi token thành long-lived token và lưu danh tính/token trong `BE/.data/social-tokens.enc`. Lịch, gửi duyệt, đọc/sửa/xóa bài Threads chưa được hỗ trợ. Test OAuth và publish chỉ dùng mock, không gửi bài thật.
 
@@ -331,7 +328,7 @@ Workspace mới không tự nạp dữ liệu mẫu. FE loại các bản ghi m�
 
 Màn hình **Liên kết tài khoản**, **Cài đặt tài khoản** và **Quản lý kênh** hiển thị danh tính do backend xác minh. Token Page trong BE/.env có thể xác minh Page Facebook và phát hiện tài khoản Instagram Professional được liên kết nếu token có quyền Instagram. OAuth Facebook yêu cầu `instagram_basic` và `instagram_content_publish` để phát hiện quan hệ này. Instagram chỉ xuất hiện trong trình soạn khi danh tính đã xác minh và media hosting khả dụng (Quick Tunnel local hoặc kho công khai).
 
-Trong môi trường local, cài `cloudflared` bằng `winget install --id Cloudflare.cloudflared --exact`, mở terminal mới rồi khởi động lại API. Không cần thêm credential media vào BE/.env: API tự mở một Quick Tunnel trong lúc đăng và chỉ cung cấp endpoint ảnh một lần. Có thể tắt bằng `INSTAGRAM_MEDIA_TUNNEL_ENABLED=false`. Quick Tunnel là dịch vụ thử nghiệm công khai và tạm thời; không dùng làm hosting sản xuất.
+Trong môi trường local, cài `cloudflared` bằng `winget install --id Cloudflare.cloudflared --exact`, mở terminal mới rồi khởi động lại API. Nếu executable đã có nhưng nằm ngoài `PATH`, đặt đường dẫn tuyệt đối trong `INSTAGRAM_MEDIA_CLOUDFLARED_PATH` ở `BE/.env`, rồi khởi động lại API và bấm **Kiểm tra lại** ở Liên kết tài khoản. Không cần thêm credential media: API tự mở một Quick Tunnel riêng trong lúc đăng và chỉ cung cấp endpoint ảnh một lần. Tunnel dùng cho OAuth Threads không thay thế tunnel media này. Có thể tắt bằng `INSTAGRAM_MEDIA_TUNNEL_ENABLED=false`. Quick Tunnel là dịch vụ thử nghiệm công khai và tạm thời; không dùng làm hosting sản xuất.
 
 Để triển khai ổn định hoặc tránh tunnel, cấu hình `INSTAGRAM_MEDIA_ENDPOINT`, `INSTAGRAM_MEDIA_REGION`, `INSTAGRAM_MEDIA_BUCKET`, `INSTAGRAM_MEDIA_ACCESS_KEY`, `INSTAGRAM_MEDIA_SECRET_KEY` và `INSTAGRAM_MEDIA_PUBLIC_ORIGIN` trong BE/.env cho một bucket tương thích S3. Public origin phải cho Meta tải object không cần xác thực; nên bật lifecycle xóa object tạm sau một khoảng thời gian phù hợp. Khởi động lại API sau khi lưu cấu hình. Composer chỉ gửi ảnh JPG (tối đa 1 MB) lên Instagram. Đăng ngay hỗ trợ Graph API container/publish; đọc bài Instagram và lịch worker Instagram chưa hỗ trợ. Không lưu credential kho media ở frontend.
 

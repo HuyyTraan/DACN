@@ -41,7 +41,8 @@ async function runOnce(pool, options = {}) {
     const row = (
         await pool.query(
             `UPDATE studio_rpa_runs r SET status='running',actor_id=$1
-             WHERE r.id=(SELECT q.id FROM studio_rpa_runs q WHERE q.status='queued'
+             WHERE r.id=(SELECT q.id FROM studio_rpa_runs q
+                 WHERE q.status='queued' AND q.kind IN ('weekly_csv','approval_read')
                  ORDER BY q.created_at FOR UPDATE SKIP LOCKED LIMIT 1)
              RETURNING r.id,r.kind,r.plan_id,r.plan_version`,
             [reader.rows[0].id]

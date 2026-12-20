@@ -633,6 +633,12 @@
                     )
                         return false;
                     if (
+                        key === 'campaigns' &&
+                        row.outline !== undefined &&
+                        (typeof row.outline !== 'string' || row.outline.length > 3000)
+                    )
+                        return false;
+                    if (
                         key === 'posts' &&
                         (!Array.isArray(row.channels) ||
                             !row.channels.length ||

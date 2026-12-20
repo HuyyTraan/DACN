@@ -2,6 +2,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const domain = require('../public/domain');
 
+test('campaign outlines are optional and bounded', () => {
+    const state = domain.seed();
+    const campaign = state.campaigns[0];
+    assert.ok(domain.validWorkspace(state));
+    campaign.outline = 'a'.repeat(3000);
+    assert.ok(domain.validWorkspace(state));
+    for (const value of [12, {}, 'a'.repeat(3001)]) {
+        campaign.outline = value;
+        assert.equal(domain.validWorkspace(state), false);
+    }
+});
+
 test('workspace schema rejects corrupted and duplicate records before rendering', () => {
     const state = domain.seed();
     assert.ok(domain.validWorkspace(state));

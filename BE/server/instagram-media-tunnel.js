@@ -4,7 +4,11 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 
-function cloudflaredPath() {
+function cloudflaredPath(env = process.env) {
+    if (env.INSTAGRAM_MEDIA_CLOUDFLARED_PATH) {
+        const configured = env.INSTAGRAM_MEDIA_CLOUDFLARED_PATH;
+        return path.isAbsolute(configured) && fs.existsSync(configured) ? configured : null;
+    }
     const binary = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
     for (const directory of (process.env.PATH || '').split(path.delimiter)) {
         const candidate = path.join(directory, binary);
@@ -25,8 +29,8 @@ function cloudflaredPath() {
     return null;
 }
 
-function cloudflaredAvailable() {
-    return Boolean(cloudflaredPath());
+function cloudflaredAvailable(env = process.env) {
+    return Boolean(cloudflaredPath(env));
 }
 
 class InstagramMediaTunnelError extends Error {

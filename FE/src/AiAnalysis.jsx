@@ -1,3 +1,4 @@
+import { aiFeedback } from './ai-feedback.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, FileUp, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
 import { useWorkspace } from './App.jsx';
@@ -21,12 +22,12 @@ const NUMBERS = ['reach', 'impressions', 'interactions', 'linkClicks'];
 const TIMEZONES = ['Asia/Ho_Chi_Minh', 'Asia/Singapore', 'UTC'];
 const KPI_LABELS = {
     postCount: 'Số bài đã chọn',
-    postReachSum: 'Tổng reach theo bài',
+    postReachSum: 'Tổng lượt tiếp cận theo bài',
     impressionsSum: 'Tổng lượt hiển thị',
     interactionsSum: 'Tổng tương tác',
     linkClicksSum: 'Tổng nhấp liên kết',
-    interactionRateByReach: 'Tỷ lệ tương tác / reach',
-    linkCTR: 'Tỷ lệ nhấp / hiển thị'
+    interactionRateByReach: 'Tỷ lệ tương tác',
+    linkCTR: 'Tỷ lệ nhấp liên kết'
 };
 const analysisStatus = (status) =>
     ({ completed: 'Hoàn thành', failed: 'AI thất bại', reserved: 'Đang xử lý' })[status] ||
@@ -107,7 +108,9 @@ function parseCsv(text) {
     if (records.length < 2) throw new Error('CSV cần hàng tiêu đề và ít nhất một bài.');
     const headers = records.shift().map((value) => value.trim());
     if (new Set(headers).size !== headers.length || !headers.includes('providerPostId')) {
-        throw new Error('CSV cần cột providerPostId và không được trùng tên cột.');
+        throw new Error(
+            'Tệp thiếu cột mã bài viết hoặc có tên cột bị lặp. Hãy tải tệp mẫu và giữ nguyên hàng tiêu đề.'
+        );
     }
     const unknown = headers.filter((name) => !CSV_COLUMNS.includes(name));
     if (unknown.length) throw new Error(`Cột CSV không hỗ trợ: ${unknown.join(', ')}.`);
@@ -133,13 +136,13 @@ function validateRows(rows, periodStart, periodEnd, timezone) {
     if (!rows.length || rows.length > 30) errors.push('Chọn từ 1 đến 30 bài.');
     const seen = new Map();
     rows.forEach((row, index) => {
-        const line = `Bài ${index + 1}`;
+        const line = `Dòng ${index + 1}`;
         const id = row.providerPostId.trim();
         const start = row.periodStart || periodStart;
         const end = row.periodEnd || periodEnd;
-        if (!id) errors.push(`${line}: thiếu provider post ID.`);
+        if (!id) errors.push(`${line}: chưa nhập mã bài viết.`);
         else if (id.length > 160 || !/^[A-Za-z0-9_.:-]+$/.test(id)) {
-            errors.push(`${line}: provider post ID không hợp lệ.`);
+            errors.push(`${line}: mã bài viết không hợp lệ.`);
         }
         if (
             !validDate(start) ||
@@ -154,21 +157,28 @@ function validateRows(rows, periodStart, periodEnd, timezone) {
             errors.push(`${line}: múi giờ phải trùng kỳ báo cáo.`);
         }
         if (row.measurementType !== 'period') {
-            errors.push(`${line}: snapshot lifetime không dùng được; cần số đo theo kỳ.`);
+            errors.push(`${line}: không dùng số liệu tích lũy; cần số đo theo kỳ.`);
         }
         for (const key of NUMBERS) {
             const value = String(row[key] ?? '').trim();
             if (value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
-                errors.push(`${line}: ${key} phải là số nguyên không âm hoặc để trống.`);
+                errors.push(`${line}: ${measures[key]} phải là số nguyên không âm hoặc để trống.`);
             }
         }
         if (row.text.length > 1000) errors.push(`${line}: nội dung vượt 1.000 ký tự.`);
         if (id && start && end) {
             const earlier = seen.get(id) || [];
-            if (earlier.some(([oldStart, oldEnd]) => start <= oldEnd && end >= oldStart)) {
-                errors.push(`${line}: trùng hoặc chồng kỳ với cùng post ID ${id}.`);
+            const overlap = earlier.find((record) => start <= record.end && end >= record.start);
+            if (overlap) {
+                const message =
+                    overlap.start === start && overlap.end === end
+                        ? 'cùng ghi số liệu của một bài viết trong cùng khoảng thời gian.'
+                        : 'có ngày trùng nhau cho cùng một bài viết.';
+                errors.push(
+                    `Dòng ${overlap.line} và dòng ${index + 1} ${message} Hãy xóa dòng thừa hoặc sửa ngày để tránh tính hai lần.`
+                );
             }
-            seen.set(id, [...earlier, [start, end]]);
+            seen.set(id, [...earlier, { start, end, line: index + 1 }]);
         }
     });
     return errors;
@@ -179,6 +189,207 @@ function valueLabel(metric) {
     return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(metric.value)}${metric.unit === '%' ? '%' : metric.unit ? ` ${metric.unit}` : ''}`;
 }
 
+const measures = {
+    reach: 'Lượt tiếp cận',
+    impressions: 'Lượt hiển thị',
+    interactions: 'Lượt tương tác',
+    linkClicks: 'Lượt nhấp liên kết',
+    interactionRateByReach: 'Tỷ lệ tương tác',
+    linkCTR: 'Tỷ lệ nhấp liên kết'
+};
+const displayDate = (date) => date?.split('-').reverse().join('/');
+function groupName(group) {
+    return group === 'TOTAL'
+        ? 'Tất cả bài đã chọn'
+        : /^P[0-9]+$/.test(group)
+          ? 'Bài ' + group.slice(1)
+          : 'Bài đã chọn';
+}
+function describe(fact, byId) {
+    const [group, key] = fact.id.split('_');
+    const scope = groupName(group);
+    const label = measures[key] || 'Chỉ số';
+    const pair =
+        key === 'interactionRateByReach'
+            ? ['interactions', 'reach']
+            : key === 'linkCTR'
+              ? ['linkClicks', 'impressions']
+              : null;
+    let detail = '';
+    if (pair) {
+        const [a, b] = pair.map((k) => byId.get(group + '_' + k)?.value);
+        if (a != null && b > 0)
+            detail =
+                a.toLocaleString('vi-VN') +
+                ' ' +
+                measures[pair[0]].toLowerCase() +
+                ' trên ' +
+                b.toLocaleString('vi-VN') +
+                ' ' +
+                measures[pair[1]].toLowerCase() +
+                ', tương ứng ' +
+                valueLabel(fact) +
+                '.';
+    }
+    const note = {
+        reach: 'Một người xem nhiều bài có thể được tính ở từng bài.',
+        impressions: 'Mỗi lần bài viết xuất hiện được tính một lượt.',
+        interactions: 'Số lần người xem tương tác với bài viết.',
+        linkClicks: 'Số lần người xem nhấp vào liên kết trong bài.'
+    };
+    return {
+        label,
+        scope,
+        detail: fact.reason ? 'Chưa đủ số liệu để tính chỉ số này.' : detail || note[key] || ''
+    };
+}
+function FactDetails({ fact, byId }) {
+    const { scope, detail } = describe(fact, byId);
+    return (
+        <div className="ai-evidence-detail">
+            <p>
+                {scope} · {displayDate(fact.periodStart)} – {displayDate(fact.periodEnd)}
+            </p>
+            {detail && <p>{detail}</p>}
+        </div>
+    );
+}
+function PostComparison({ facts }) {
+    const groups = new Map();
+    for (const fact of facts) {
+        const [group, key] = fact.id.split('_');
+        if (!groups.has(group)) groups.set(group, { sample: fact, metrics: new Map() });
+        groups.get(group).metrics.set(key, fact);
+    }
+    const entries = [...groups.values()];
+    const first = facts[0];
+    const samePeriod = facts.every(
+        (f) => f.periodStart === first.periodStart && f.periodEnd === first.periodEnd
+    );
+    const period = (f) => displayDate(f.periodStart) + ' – ' + displayDate(f.periodEnd);
+    return (
+        <section className="ai-panel" aria-labelledby="ai-facts-title">
+            <div className="ai-section-heading">
+                <div>
+                    <p className="ai-eyebrow">CHI TIẾT THEO BÀI</p>
+                    <h2 id="ai-facts-title">So sánh hiệu quả bài viết</h2>
+                </div>
+                {samePeriod && <span>{period(first)}</span>}
+            </div>
+            <div className="ai-fact-list">
+                <div
+                    className="ai-compare-wrap"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Số liệu từng bài"
+                >
+                    <table className="ai-compare">
+                        <thead>
+                            <tr>
+                                <th scope="col">Bài viết</th>
+                                {Object.entries(measures).map(([key, label]) => (
+                                    <th key={key} scope="col">
+                                        {label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {entries.map(({ sample, metrics }) => (
+                                <tr key={sample.id}>
+                                    <th scope="row">
+                                        {sample.id.startsWith('TOTAL_')
+                                            ? 'Tổng hợp'
+                                            : groupName(sample.id.split('_')[0])}
+                                        {!samePeriod && <small>{period(sample)}</small>}
+                                    </th>
+                                    {Object.keys(measures).map((key) => {
+                                        const metric = metrics.get(key);
+                                        return (
+                                            <td key={key}>
+                                                {metric?.value == null
+                                                    ? '—'
+                                                    : valueLabel(metric).replace(' lượt', '')}
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <details>
+                    <summary>Cách tính các tỷ lệ</summary>
+                    <div className="ai-evidence-detail">
+                        <p>
+                            Tỷ lệ tương tác là số lượt tương tác trên 100 lượt tiếp cận. Tỷ lệ nhấp
+                            là số lượt nhấp liên kết trên 100 lượt hiển thị.
+                        </p>
+                        <p>
+                            Dòng tổng hợp dùng tổng số lượt của các bài đã chọn. Dấu gạch ngang cho
+                            biết chưa đủ số liệu để tính.
+                        </p>
+                    </div>
+                </details>
+            </div>
+        </section>
+    );
+}
+function DataReview({ data }) {
+    const { scope, posts, facts } = data;
+    const byId = new Map(facts.map((f) => [f.id, f]));
+    const source = { demo: 'Dữ liệu minh họa', manual: 'Nhập thủ công', csv: 'Tệp CSV' }[
+        scope.source
+    ];
+    return (
+        <div className="ai-review">
+            <p>
+                {displayDate(scope.periodStart)} – {displayDate(scope.periodEnd)} · {posts.length}{' '}
+                bài viết · {source}
+            </p>
+            <dl>
+                {facts
+                    .filter((f) => f.id.startsWith('TOTAL_'))
+                    .map((f) => (
+                        <div key={f.id}>
+                            <dt>{describe(f, byId).label}</dt>
+                            <dd>{valueLabel(f)}</dd>
+                        </div>
+                    ))}
+            </dl>
+            <details className="ai-payload">
+                <summary>Xem số liệu từng bài</summary>
+                {posts.map((post, i) => {
+                    const rows = facts.filter((f) => f.providerPostId === post.providerPostId);
+                    return (
+                        <div key={post.providerPostId}>
+                            <strong>
+                                Bài {i + 1} · {displayDate(rows[0]?.periodStart)} –{' '}
+                                {displayDate(rows[0]?.periodEnd)}
+                            </strong>
+                            <dl>
+                                {rows.map((f) => (
+                                    <div key={f.id}>
+                                        <dt>{describe(f, byId).label}</dt>
+                                        <dd>{valueLabel(f)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </div>
+                    );
+                })}
+            </details>
+            {posts.map(
+                (post, i) =>
+                    post.text && (
+                        <p key={post.providerPostId}>
+                            <strong>Bài {i + 1}</strong> · {post.text}
+                        </p>
+                    )
+            )}
+        </div>
+    );
+}
 function Report({ analysis, onExport }) {
     const report = analysis.report;
     const facts = analysis.facts || [];
@@ -187,11 +398,14 @@ function Report({ analysis, onExport }) {
         <section className="ai-panel ai-report" aria-labelledby="ai-report-title">
             <div className="ai-section-heading">
                 <div>
-                    <p className="ai-eyebrow">BÁO CÁO ĐÃ LƯU</p>
-                    <h2 id="ai-report-title">Phân tích #{analysis.id}</h2>
+                    <p className="ai-eyebrow">04 · BÁO CÁO ĐÃ LƯU</p>
+                    <h2 id="ai-report-title">
+                        Phân tích từ {displayDate(analysis.periodStart)} đến{' '}
+                        {displayDate(analysis.periodEnd)}
+                    </h2>
                     <small>
                         {new Date(analysis.createdAt).toLocaleString('vi-VN')} ·{' '}
-                        {analysisStatus(analysis.status)}
+                        {analysisStatus(analysis.status)} {analysis.model && ` · ${analysis.model}`}
                     </small>
                 </div>
                 <div className="ai-actions ai-print-actions">
@@ -205,7 +419,7 @@ function Report({ analysis, onExport }) {
             </div>
             {analysis.error && (
                 <p className="ai-alert" role="alert">
-                    {analysis.error}
+                    {aiFeedback(analysis.error)}
                 </p>
             )}
             {report ? (
@@ -254,7 +468,7 @@ function Report({ analysis, onExport }) {
                 <p className="ai-muted">
                     {analysis.status === 'reserved'
                         ? 'Yêu cầu AI đang xử lý. Tải lại lịch sử sau ít phút để xem kết quả.'
-                        : 'Nhà cung cấp AI chưa trả báo cáo hợp lệ. KPI và facts bên dưới vẫn được lưu.'}
+                        : 'AI chưa trả báo cáo hợp lệ. Bạn vẫn có thể xem KPI và căn cứ đã tính.'}
                 </p>
             )}
             <p className="ai-footnote">
@@ -275,17 +489,10 @@ function Evidence({ ids = [], byId }) {
                 return (
                     <details key={id}>
                         <summary>
-                            {fact.label}: {valueLabel(fact)} <span>· xem căn cứ</span>
+                            {describe(fact, byId).label}: {valueLabel(fact)}{' '}
+                            <span>· xem căn cứ</span>
                         </summary>
-                        <div className="ai-evidence-detail">
-                            <p>Mã fact: {fact.id}</p>
-                            <p>Bài: {fact.providerPostId || 'Tổng hợp bài đã chọn'}</p>
-                            <p>
-                                Kỳ: {fact.periodStart} – {fact.periodEnd}
-                            </p>
-                            <p>Định nghĩa: {fact.definition}</p>
-                            {fact.reason && <p>Chưa tính được: {fact.reason}</p>}
-                        </div>
+                        <FactDetails fact={fact} byId={byId} />
                     </details>
                 );
             })}
@@ -326,23 +533,15 @@ export default function AiAnalysis() {
     const selectedPage = pages.find((account) => account.pageId === pageId);
     const disclosure = includeText ? imported?.aiPayloadWithText : imported?.aiPayload;
     const aiAvailable = Boolean(
-        status?.ready &&
-        status?.providerConfigured &&
-        status?.remainingToday > 0 &&
-        (status?.freeTierOnly || (status?.budgetConfigured && status?.remainingBudgetVnd > 0))
+        status?.ready && status.providerConfigured && status.available && status.remainingToday > 0
     );
     const aiStatusLabel = !status
         ? 'Đang kiểm tra AI…'
-        : !status.ready
-          ? status.error || 'Cần PostgreSQL để dùng AI'
-          : !status.providerConfigured
-            ? 'AI chưa cấu hình'
-            : !status.freeTierOnly && !status.budgetConfigured
-              ? 'Chưa cấu hình hạn mức AI'
-              : status.remainingToday <= 0 ||
-                  (!status.freeTierOnly && status.remainingBudgetVnd <= 0)
-                ? 'Đã hết hạn mức AI hôm nay'
-                : `${status.freeTierOnly ? 'Model có Free Tier' : 'AI sẵn sàng'} · còn ${status.remainingToday} lượt hôm nay`;
+        : !status.ready || !status.providerConfigured || !status.available
+          ? 'AI tạm thời chưa sẵn sàng'
+          : status.remainingToday <= 0
+            ? 'Đã hết lượt phân tích hôm nay'
+            : `Còn ${status.remainingToday} lượt phân tích hôm nay`;
 
     async function loadHistory(offset = 0) {
         setHistoryLoading(true);
@@ -352,7 +551,7 @@ export default function AiAnalysis() {
             setHistory(offset ? (current) => [...current, ...result.items] : result.items);
             setHistoryTotal(result.total);
         } catch (cause) {
-            setHistoryError(cause.message);
+            setHistoryError(aiFeedback(cause.message, 'tải lịch sử báo cáo'));
         } finally {
             setHistoryLoading(false);
         }
@@ -458,7 +657,7 @@ export default function AiAnalysis() {
             setIncludeText(false);
             setNotice('Đã lưu số liệu và tính KPI. Kiểm tra dữ liệu gửi AI trước khi tiếp tục.');
         } catch (cause) {
-            setError(cause.message);
+            setError(aiFeedback(cause.message, 'lưu số liệu'));
         } finally {
             setBusy('');
         }
@@ -479,7 +678,7 @@ export default function AiAnalysis() {
             );
         } catch (cause) {
             if (cause.analysis) setAnalysis(cause.analysis);
-            setError(cause.message);
+            setError(aiFeedback(cause.message, 'phân tích'));
         } finally {
             setBusy('');
             loadHistory();
@@ -504,33 +703,44 @@ export default function AiAnalysis() {
             }
             document.getElementById('ai-results')?.scrollIntoView({ behavior: 'smooth' });
         } catch (cause) {
-            setError(cause.message);
+            setError(aiFeedback(cause.message, 'mở báo cáo'));
         } finally {
             setBusy('');
         }
     }
     function exportReport() {
         if (!analysis) return;
+        const byId = new Map((analysis.facts || []).map((f) => [f.id, f]));
+        const evidence = (ids) =>
+            ids
+                .map((id) => byId.get(id))
+                .filter(Boolean)
+                .map((f) => {
+                    const { scope, label } = describe(f, byId);
+                    return scope + ' · ' + label + ' ' + valueLabel(f);
+                })
+                .join(' | ');
         const lines = [
             {
                 section: 'Tóm tắt',
-                text: analysis.report?.summary || analysis.error || '',
+                text:
+                    analysis.report?.summary || (analysis.error ? aiFeedback(analysis.error) : ''),
                 factIds: ''
             },
             ...(analysis.report?.findings || []).map((item) => ({
                 section: 'Nhận xét',
                 text: item.explanation,
-                factIds: item.factIds.join(' | ')
+                factIds: evidence(item.factIds)
             })),
             ...(analysis.report?.recommendations || []).map((item) => ({
                 section: 'Đề xuất',
                 text: `${item.action} — ${item.rationale} — Quan sát: ${item.expectedObservation}`,
-                factIds: item.factIds.join(' | ')
+                factIds: evidence(item.factIds)
             })),
             ...(analysis.facts || []).map((fact) => ({
-                section: 'Fact',
-                text: `${fact.label}: ${valueLabel(fact)}; ${fact.definition}; ${fact.reason || ''}`,
-                factIds: fact.id
+                section: 'Số liệu',
+                text: describe(fact, byId).detail,
+                factIds: evidence([fact.id])
             }))
         ];
         exportRows(
@@ -538,7 +748,7 @@ export default function AiAnalysis() {
             [
                 { key: 'section', label: 'Loại' },
                 { key: 'text', label: 'Nội dung' },
-                { key: 'factIds', label: 'Mã căn cứ' }
+                { key: 'factIds', label: 'Số liệu làm căn cứ' }
             ],
             `ai-analysis-${analysis.id}`
         );
@@ -546,28 +756,46 @@ export default function AiAnalysis() {
 
     const currentKpis = analysis?.kpis || imported?.kpis;
     const currentFacts = analysis?.facts || imported?.facts;
-    const currentLimitations = analysis?.limitations || imported?.limitations;
+
+    const currentLimitations = (analysis?.limitations || imported?.limitations || []).filter(
+        (item) => !item.startsWith('Tổng reach theo bài') && !item.startsWith('Báo cáo chỉ gồm ')
+    );
     return (
         <div className="ai-analysis">
             <div className="ai-toolbar">
                 <div>
                     <p className="ai-eyebrow">FACEBOOK PAGE · THEO KỲ ĐO</p>
-                    <h2>Dữ liệu → căn cứ → đề xuất</h2>
-                    <p>
-                        Chọn tối đa 30 bài. KPI do máy chủ tính; AI chỉ diễn giải dữ liệu được hiển
-                        thị trước.
-                    </p>
+                    <h2>Phân tích hiệu quả bài viết</h2>
+                    <p>Chọn tối đa 30 bài và kiểm tra số liệu trước khi yêu cầu AI phân tích.</p>
                 </div>
                 <span className={`ai-provider-state ${aiAvailable ? 'ready' : ''}`}>
                     {aiStatusLabel}
                 </span>
             </div>
-            {status?.freeTierOnly && (
-                <p className="ai-helper">
-                    Để tránh phát sinh phí, dùng API key của project đang ở Free Tier trong Google
-                    AI Studio. Ứng dụng không thể tự kiểm tra tier từ key.
-                </p>
-            )}
+            <nav className="analysis-steps" aria-label="Các bước phân tích">
+                {[
+                    ['ai-input-title', 'Nhập số liệu', true],
+                    ['ai-kpi-title', 'Xem chỉ số', currentKpis],
+                    ['ai-disclosure-title', 'Xem dữ liệu gửi AI', imported],
+                    ['ai-report-title', 'Đọc nhận xét', analysis]
+                ].map(([id, label, available], i) => (
+                    <button
+                        key={id}
+                        disabled={!available}
+                        onClick={() => {
+                            const title = document.getElementById(id);
+                            if (title) {
+                                title.tabIndex = -1;
+                                title.focus({ preventScroll: true });
+                                title.closest('section').scrollIntoView({ block: 'start' });
+                            }
+                        }}
+                    >
+                        <span>0{i + 1}</span>
+                        {label}
+                    </button>
+                ))}
+            </nav>
             {error && (
                 <div className="ai-alert" role="alert">
                     {error}
@@ -601,7 +829,7 @@ export default function AiAnalysis() {
                                     <option value="">Chọn Page đã liên kết</option>
                                     {pages.map((page) => (
                                         <option key={page.pageId} value={page.pageId}>
-                                            {page.name} · {page.pageId}
+                                            {page.name}
                                         </option>
                                     ))}
                                 </select>
@@ -642,15 +870,19 @@ export default function AiAnalysis() {
                                 >
                                     {TIMEZONES.map((zone) => (
                                         <option key={zone} value={zone}>
-                                            {zone}
+                                            {zone === TIMEZONE
+                                                ? 'Việt Nam (GMT+7)'
+                                                : zone === 'Asia/Singapore'
+                                                  ? 'Singapore (GMT+8)'
+                                                  : 'UTC'}
                                         </option>
                                     ))}
                                 </select>
                             </label>
                         </div>
                         <p className="ai-helper">
-                            Số liệu phải được đo trong đúng kỳ và múi giờ đã chọn; không dùng
-                            snapshot lifetime. Reach cộng theo bài không phải unique reach của Page.
+                            Nhập số liệu trong kỳ và múi giờ đã chọn. Không dùng số liệu tích lũy từ
+                            khi đăng bài.
                         </p>
                         {socialLoading && <p role="status">Đang tải Facebook Page…</p>}
                         {socialError && (
@@ -680,10 +912,8 @@ export default function AiAnalysis() {
                                             }}
                                         >
                                             <option value="manual">Nhập tay</option>
-                                            <option value="csv">CSV được phép sử dụng</option>
-                                            <option value="demo">
-                                                Dữ liệu tổng hợp chỉ để demo
-                                            </option>
+                                            <option value="csv">Tệp CSV</option>
+                                            <option value="demo">Dữ liệu minh họa</option>
                                         </select>
                                     </label>
                                     <label>
@@ -701,7 +931,8 @@ export default function AiAnalysis() {
                                 </div>
                                 {source === 'demo' && (
                                     <p className="ai-demo-label">
-                                        Dữ liệu tổng hợp demo; không dùng để kết luận hiệu quả thật.
+                                        Dữ liệu tổng hợp để minh họa. Không dùng để kết luận hiệu
+                                        quả thật.
                                     </p>
                                 )}
                                 <div className="ai-actions">
@@ -721,28 +952,24 @@ export default function AiAnalysis() {
                             </>
                         )}
                         <p className="ai-helper">
-                            interactions = tổng hành động tương tác của bài trong kỳ; linkClicks =
-                            lượt nhấp liên kết cùng kỳ. Để trống nếu không có số liệu, nhập 0 chỉ
-                            khi số đo thực là 0.
-                        </p>
-                        <p className="ai-helper">
-                            Kỳ và múi giờ của từng bài để trống sẽ dùng kỳ báo cáo. Sau khi chọn
-                            CSV, hãy kiểm tra lại các giá trị bên dưới trước khi lưu.
+                            Để trống ô chưa có số liệu. Nếu không nhập ngày, hệ thống dùng khoảng
+                            thời gian đã chọn ở trên.
                         </p>
                         {canWrite && (
                             <div className="ai-table-wrap">
                                 <table className="ai-input-table">
                                     <thead>
                                         <tr>
-                                            <th scope="col">Bài / Post ID</th>
+                                            <th scope="col">Dòng</th>
+                                            <th scope="col">Mã bài viết</th>
                                             <th scope="col">Từ ngày</th>
                                             <th scope="col">Đến ngày</th>
                                             <th scope="col">Múi giờ</th>
                                             <th scope="col">Kiểu đo</th>
-                                            <th scope="col">Reach</th>
+                                            <th scope="col">Tiếp cận</th>
                                             <th scope="col">Hiển thị</th>
                                             <th scope="col">Tương tác</th>
-                                            <th scope="col">Nhấp link</th>
+                                            <th scope="col">Nhấp liên kết</th>
                                             <th scope="col">Nội dung tùy chọn</th>
                                             <th scope="col" aria-label="Xóa bài" />
                                         </tr>
@@ -750,9 +977,10 @@ export default function AiAnalysis() {
                                     <tbody>
                                         {rows.map((row, index) => (
                                             <tr key={index}>
+                                                <th scope="row">{index + 1}</th>
                                                 <td>
                                                     <input
-                                                        aria-label={`Post ID bài ${index + 1}`}
+                                                        aria-label={`Mã bài viết số ${index + 1}`}
                                                         value={row.providerPostId}
                                                         onChange={(event) =>
                                                             editRow(
@@ -761,7 +989,7 @@ export default function AiAnalysis() {
                                                                 event.target.value
                                                             )
                                                         }
-                                                        placeholder="PAGEID_POSTID"
+                                                        placeholder="Mã bài viết"
                                                     />
                                                 </td>
                                                 {['periodStart', 'periodEnd'].map((key) => (
@@ -795,7 +1023,11 @@ export default function AiAnalysis() {
                                                         <option value="">Theo kỳ báo cáo</option>
                                                         {TIMEZONES.map((zone) => (
                                                             <option key={zone} value={zone}>
-                                                                {zone}
+                                                                {zone === TIMEZONE
+                                                                    ? 'Việt Nam (GMT+7)'
+                                                                    : zone === 'Asia/Singapore'
+                                                                      ? 'Singapore (GMT+8)'
+                                                                      : 'UTC'}
                                                             </option>
                                                         ))}
                                                     </select>
@@ -813,9 +1045,7 @@ export default function AiAnalysis() {
                                                         }
                                                     >
                                                         <option value="period">Theo kỳ</option>
-                                                        <option value="lifetime">
-                                                            Snapshot lifetime
-                                                        </option>
+                                                        <option value="lifetime">Tích lũy</option>
                                                     </select>
                                                 </td>
                                                 {NUMBERS.map((key) => (
@@ -824,7 +1054,7 @@ export default function AiAnalysis() {
                                                             type="number"
                                                             min="0"
                                                             step="1"
-                                                            aria-label={`${key} bài ${index + 1}`}
+                                                            aria-label={`${measures[key]} bài ${index + 1}`}
                                                             value={row[key]}
                                                             onChange={(event) =>
                                                                 editRow(
@@ -918,8 +1148,8 @@ export default function AiAnalysis() {
                             <section className="ai-panel" aria-labelledby="ai-kpi-title">
                                 <div className="ai-section-heading">
                                     <div>
-                                        <p className="ai-eyebrow">02 · CODE TÍNH TOÁN</p>
-                                        <h2 id="ai-kpi-title">KPI của tập bài đã chọn</h2>
+                                        <p className="ai-eyebrow">02 · CHỈ SỐ DO MÁY CHỦ TÍNH</p>
+                                        <h2 id="ai-kpi-title">Kết quả của các bài đã chọn</h2>
                                     </div>
                                 </div>
                                 <div className="ai-kpi-grid">
@@ -934,10 +1164,10 @@ export default function AiAnalysis() {
                                     ))}
                                 </div>
                                 <p className="ai-helper">
-                                    Tổng reach theo bài có thể trùng người giữa các bài. Tỷ lệ thiếu
-                                    tử số/mẫu số hoặc mẫu số bằng 0 được để trống cùng lý do.
+                                    Kết quả chỉ tính trên các bài đã chọn. Một người xem nhiều bài
+                                    có thể được tính nhiều lần.
                                 </p>
-                                {currentLimitations?.length > 0 && (
+                                {currentLimitations.length > 0 && (
                                     <ul className="ai-limitations">
                                         {currentLimitations.map((item, index) => (
                                             <li key={index}>{item}</li>
@@ -946,74 +1176,41 @@ export default function AiAnalysis() {
                                 )}
                             </section>
                         )}
-                        {currentFacts?.length > 0 && (
-                            <section className="ai-panel" aria-labelledby="ai-facts-title">
-                                <div className="ai-section-heading">
-                                    <div>
-                                        <p className="ai-eyebrow">CĂN CỨ CÓ MÃ</p>
-                                        <h2 id="ai-facts-title">Facts đã tính</h2>
-                                    </div>
-                                    <span>{currentFacts.length} facts</span>
-                                </div>
-                                <div className="ai-fact-list">
-                                    {currentFacts.map((fact) => (
-                                        <details key={fact.id}>
-                                            <summary>
-                                                <span>
-                                                    {fact.label}
-                                                    <small>
-                                                        {fact.providerPostId || 'Tập bài đã chọn'} ·{' '}
-                                                        {fact.id}
-                                                    </small>
-                                                </span>
-                                                <strong>{valueLabel(fact)}</strong>
-                                            </summary>
-                                            <div className="ai-evidence-detail">
-                                                <p>
-                                                    Kỳ: {fact.periodStart} – {fact.periodEnd}
-                                                </p>
-                                                <p>Định nghĩa: {fact.definition}</p>
-                                                {fact.reason && <p>Lý do: {fact.reason}</p>}
-                                            </div>
-                                        </details>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
+                        {currentFacts?.length > 0 && <PostComparison facts={currentFacts} />}
                         {imported && canWrite && (
                             <section className="ai-panel" aria-labelledby="ai-disclosure-title">
                                 <div className="ai-section-heading">
                                     <div>
                                         <p className="ai-eyebrow">03 · XÁC NHẬN GỬI AI</p>
                                         <h2 id="ai-disclosure-title">
-                                            Dữ liệu sẽ gửi ra dịch vụ AI
+                                            Kiểm tra dữ liệu trước khi phân tích
                                         </h2>
                                     </div>
                                 </div>
+                                {disclosure && <DataReview data={disclosure} />}
                                 <p className="ai-helper">
-                                    Mã Page và bài được thay bằng mã ẩn danh. Dịch vụ AI nhận kỳ,
-                                    nguồn, facts và nội dung bài chỉ khi chọn bên dưới. Token,
-                                    cookie, email và dữ liệu khách hàng không được gửi.
+                                    AI trên máy này chỉ nhận số liệu đã ẩn tên trang và mã bài viết
+                                    {includeText ? ' cùng nội dung bạn đã chọn' : ''}.
                                 </p>
-                                <label className="ai-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        checked={includeText}
-                                        disabled={!imported.aiPayloadWithText}
-                                        onChange={(event) => setIncludeText(event.target.checked)}
-                                    />{' '}
-                                    Gửi nội dung của các bài đã nhập (
-                                    {imported.import.rows.filter((row) => row.text).length} bài có
-                                    nội dung)
-                                </label>
-                                <details className="ai-payload" open>
-                                    <summary>Xem toàn bộ dữ liệu gửi AI</summary>
-                                    <pre>{JSON.stringify(disclosure, null, 2)}</pre>
-                                </details>
+                                {imported.aiPayloadWithText &&
+                                    imported.import.rows.some((row) => row.text) && (
+                                        <label className="ai-checkbox">
+                                            <input
+                                                type="checkbox"
+                                                checked={includeText}
+                                                onChange={(event) =>
+                                                    setIncludeText(event.target.checked)
+                                                }
+                                            />
+                                            Gửi nội dung của các bài đã nhập (
+                                            {imported.import.rows.filter((row) => row.text).length}{' '}
+                                            bài)
+                                        </label>
+                                    )}
                                 <div className="ai-actions ai-bottom-actions">
                                     <span>
-                                        {selectedPage?.name || imported.import.pageId} ·{' '}
-                                        {imported.import.periodStart} – {imported.import.periodEnd}
+                                        {selectedPage?.name || 'Trang đã chọn'} ·{' '}
+                                        {includeText ? 'Kèm nội dung bài viết' : 'Chỉ gửi số liệu'}
                                     </span>
                                     <Button
                                         kind="primary"
@@ -1026,7 +1223,9 @@ export default function AiAnalysis() {
                                     </Button>
                                 </div>
                                 {!aiAvailable && (
-                                    <p className="ai-helper">{aiStatusLabel}. KPI vẫn dùng được.</p>
+                                    <p className="ai-helper">
+                                        {aiStatusLabel}. Bạn vẫn có thể xem các chỉ số đã tính.
+                                    </p>
                                 )}
                                 {!disclosure && (
                                     <p className="ai-alert" role="alert">
@@ -1070,10 +1269,7 @@ export default function AiAnalysis() {
                             Đang tải lịch sử…
                         </p>
                     ) : !history.length ? (
-                        <p className="ai-muted">
-                            Chưa có báo cáo. Dữ liệu nhập và báo cáo chỉ xuất hiện sau khi được lưu
-                            trên PostgreSQL.
-                        </p>
+                        <p className="ai-muted">Chưa có báo cáo nào được lưu.</p>
                     ) : (
                         <>
                             <ul className="ai-history-list">
@@ -1085,8 +1281,9 @@ export default function AiAnalysis() {
                                             onClick={() => openHistory(item.id)}
                                         >
                                             <strong>
-                                                {item.pageId} · {item.periodStart} –{' '}
-                                                {item.periodEnd}
+                                                {pages.find((p) => p.pageId === item.pageId)
+                                                    ?.name || 'Trang Facebook'}{' '}
+                                                · {item.periodStart} – {item.periodEnd}
                                             </strong>
                                             <span>
                                                 {analysisStatus(item.status)} ·{' '}

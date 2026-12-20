@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from './App.jsx';
 import { authRequest } from './Auth.jsx';
+import WritingSuggestions from './WritingSuggestions.jsx';
 import { Avatar, Button, Modal, Platform } from './components.jsx';
 import { socialRequest } from './Social.jsx';
 import {
@@ -115,6 +116,7 @@ export default function Composer({ post, onClose }) {
         selected.find((a) => a.platform === preview);
     const [error, setError] = useState('');
     const [dirty, setDirty] = useState(false);
+    const [usedSuggestion, setUsedSuggestion] = useState(false);
     const [discard, setDiscard] = useState(false);
     const [confirm, setConfirm] = useState(false);
     const [publishing, setPublishing] = useState(false);
@@ -649,6 +651,25 @@ export default function Composer({ post, onClose }) {
                             accept="image/jpeg,image/png,image/webp,image/gif"
                             onChange={media}
                         />
+                        {identity && !hasSent && (
+                            <div className="writing-tools">
+                                <WritingSuggestions
+                                    key={JSON.stringify([identity.id, form.campaign])}
+                                    context={[identity.name, identity.platform, form.campaign]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    replacing={Boolean(form.content)}
+                                    onApply={({ text }) => {
+                                        changeItem(0, { content: text });
+                                        setUsedSuggestion(true);
+                                        editorRefs.current[0]?.focus();
+                                    }}
+                                />
+                                {usedSuggestion && (
+                                    <small role="status">AI gợi ý · Chưa duyệt</small>
+                                )}
+                            </div>
+                        )}
                         <div className="studio-thread">
                             {items.map((item, index) => (
                                 <section
@@ -1141,7 +1162,7 @@ export default function Composer({ post, onClose }) {
                         </summary>
                         <div>
                             {(form.serverPlanId || form.id) &&
-                                form.status !== 'Đã hủy' &&
+                                !['Đã hủy', 'Bị từ chối'].includes(form.status) &&
                                 user.role !== 'editor' && (
                                     <button
                                         disabled={busy || hasSent}
@@ -1151,7 +1172,7 @@ export default function Composer({ post, onClose }) {
                                     </button>
                                 )}
                             <button disabled={busy || hasSent} onClick={() => save('Chờ duyệt')}>
-                                Gửi duyệt trong workspace
+                                Gửi duyệt
                             </button>
                             <button
                                 disabled={
@@ -1199,9 +1220,9 @@ export default function Composer({ post, onClose }) {
                         {busy
                             ? 'Đang xử lý…'
                             : ['Đã hủy', 'Bị từ chối'].includes(form.status)
-                              ? 'Gửi lại lên workspace'
+                              ? 'Gửi lại để duyệt'
                               : user.role === 'editor'
-                                ? 'Gửi duyệt trong workspace'
+                                ? 'Gửi duyệt'
                                 : form.serverPlanId || form.id
                                   ? 'Lưu thay đổi'
                                   : 'Lưu lịch đăng'}

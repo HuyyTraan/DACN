@@ -252,19 +252,23 @@ export function LineChart({ period = 'month', platform = '', compare = false }) 
 }
 export function Modal({ title, children, onClose, wide = false, className = '' }) {
     const ref = useRef(null);
-    useEffect(() => {
+    const titleId = React.useId();
+    React.useLayoutEffect(() => {
         const previous = document.activeElement;
-        ref.current.showModal();
+        const dialog = ref.current;
+        dialog.showModal();
         return () => {
+            dialog.close();
             previous?.focus();
         };
     }, []);
     return (
         <dialog
             ref={ref}
-            aria-labelledby="dialog-title"
+            aria-labelledby={titleId}
             className={`${wide ? 'wide' : ''} ${className}`.trim()}
             onCancel={(event) => {
+                event.stopPropagation();
                 event.preventDefault();
                 onClose();
             }}
@@ -275,9 +279,9 @@ export function Modal({ title, children, onClose, wide = false, className = '' }
             <div className="dialog-head">
                 <div>
                     <span className="eyebrow">OMNI STUDIO</span>
-                    <h2 id="dialog-title">{title}</h2>
+                    <h2 id={titleId}>{title}</h2>
                 </div>
-                <button className="icon-button" onClick={onClose} aria-label="Đóng">
+                <button type="button" className="icon-button" onClick={onClose} aria-label="Đóng">
                     <X size={20} />
                 </button>
             </div>

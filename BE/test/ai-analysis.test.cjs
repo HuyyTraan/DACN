@@ -1,12 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateImport, calculate } = require('../server/ai-metrics');
-const {
-    FREE_TIER_MODEL,
-    createGeminiProvider,
-    validateReport,
-    payloadFor
-} = require('../server/ai-provider');
+const { createOllamaProvider, validateReport, payloadFor } = require('../server/ai-provider');
 
 const valid = () => ({
     pageId: 'page-1',
@@ -96,64 +91,58 @@ test('rejects rows outside selected period and more than 30 posts', () => {
     assert.throws(() => validateImport(tooMany), /1 đến 30/);
 });
 
-test('provider adapter sends documented structured output and records usage', async () => {
-    let request;
-    const provider = createGeminiProvider(
-        {
-            AI_GEMINI_API_KEY: 'fake-key',
-            AI_GEMINI_MODEL: 'gemini-test',
-            AI_GEMINI_FREE_TIER_ONLY: 'false',
-            AI_TIMEOUT_MS: '1000'
-        },
-        async (url, options) => {
-            request = { url, options };
-            return {
-                ok: true,
-                json: async () => ({
-                    candidates: [
-                        {
-                            content: {
-                                parts: [
-                                    {
-                                        text: JSON.stringify({
-                                            summary: 'Tóm tắt',
-                                            findings: [],
-                                            recommendations: [],
-                                            limitations: []
-                                        })
-                                    }
-                                ]
-                            }
-                        }
-                    ],
-                    usageMetadata: {
-                        promptTokenCount: 20,
-                        candidatesTokenCount: 30,
-                        totalTokenCount: 50
-                    }
-                })
-            };
-        }
-    );
-    const result = await provider.generate({ facts: [] });
-    assert.equal(result.usage.totalTokens, 50);
-    assert.match(request.url, /gemini-test:generateContent/);
-    const body = JSON.parse(request.options.body);
-    assert.equal(body.generationConfig.responseFormat.text.mimeType, 'application/json');
-    assert.equal(body.tools, undefined);
-    assert.equal(request.options.headers['x-goog-api-key'], 'fake-key');
+test('Ollama uses local structured chat for reports and writing without tokens or redirects', async () => {
+    const provider = createOllamaProvider({ OLLAMA_MODEL: 'local:3b' }, async (url, options) => {
+        assert.equal(options.redirect, 'error');
+        if (url.endsWith('/api/tags'))
+            return { ok: true, json: async () => ({ models: [{ name: 'local:3b' }] }) };
+        assert.equal(url, 'http://127.0.0.1:11434/api/chat');
+        const body = JSON.parse(options.body);
+        assert.equal(body.model, 'local:3b');
+        assert.equal(body.stream, false);
+        assert.equal(body.tools, undefined);
+        assert.deepEqual(options.headers, { 'Content-Type': 'application/json' });
+        assert.equal(body.format.type, 'object');
+        const result = body.format.properties.choices
+            ? { choices: [{ title: 'Tên', text: 'Mẫu' }] }
+            : { summary: 'Tóm tắt', findings: [], recommendations: [], limitations: [] };
+        return {
+            ok: true,
+            json: async () => ({
+                done: true,
+                message: { content: JSON.stringify(result) },
+                prompt_eval_count: 40,
+                eval_count: 10
+            })
+        };
+    });
+    assert.ok(await provider.available());
+    assert.equal((await provider.generate({ facts: [] })).usage.totalTokens, 50);
+    assert.deepEqual(await provider.suggest({ kind: 'campaign' }), [{ title: 'Tên', text: 'Mẫu' }]);
 });
 
-test('free-tier mode defaults to Flash-Lite and rejects another model', async () => {
-    const free = createGeminiProvider({ AI_GEMINI_API_KEY: 'fake-key' });
-    assert.equal(free.model, FREE_TIER_MODEL);
-    assert.equal(free.configured, true);
-    const other = createGeminiProvider({
-        AI_GEMINI_API_KEY: 'fake-key',
-        AI_GEMINI_MODEL: 'gemini-test'
-    });
-    assert.equal(other.configured, false);
-    await assert.rejects(other.generate({ facts: [] }), /chưa được cấu hình/);
+test('Ollama rejects cloud, bad ports, malformed choices and truncated answers', async () => {
+    for (const env of [
+        { OLLAMA_MODEL: 'big:cloud' },
+        { OLLAMA_PORT: '80/path' },
+        { OLLAMA_MODEL: 'big-cloud' }
+    ]) {
+        const provider = createOllamaProvider(env);
+        assert.equal(provider.configured, false);
+        await assert.rejects(provider.generate({}), /cấu hình/i);
+    }
+    for (const body of [
+        { done: true, message: { content: '{"choices":[]}' } },
+        { done: false },
+        { done: true, message: { content: 'invalid' } }
+    ]) {
+        const provider = createOllamaProvider({}, async (url) => ({
+            ok: true,
+            json: async () =>
+                url.endsWith('/api/tags') ? { models: [{ name: 'qwen2.5:3b' }] } : body
+        }));
+        await assert.rejects(provider.suggest({ kind: 'post' }), /định dạng|JSON/);
+    }
 });
 
 test('rejects fabricated or null fact references and malformed output', () => {
@@ -183,17 +172,29 @@ test('rejects fabricated or null fact references and malformed output', () => {
 
 test('provider timeout is surfaced without retry', async () => {
     let calls = 0;
-    const provider = createGeminiProvider(
-        { AI_GEMINI_API_KEY: 'fake-key', AI_TIMEOUT_MS: '1000' },
-        async (url, options) => {
-            calls++;
-            await new Promise((resolve, reject) =>
-                options.signal.addEventListener('abort', () =>
-                    reject(Object.assign(new Error('abort'), { name: 'AbortError' }))
-                )
-            );
-        }
-    );
+    const provider = createOllamaProvider({ AI_TIMEOUT_MS: '1000' }, async (url, options) => {
+        if (url.endsWith('/api/tags'))
+            return { ok: true, json: async () => ({ models: [{ name: 'qwen2.5:3b' }] }) };
+        calls++;
+        await new Promise((resolve, reject) =>
+            options.signal.addEventListener('abort', () =>
+                reject(Object.assign(new Error('abort'), { name: 'AbortError' }))
+            )
+        );
+    });
     await assert.rejects(provider.generate({ facts: [] }), /quá thời gian/);
     assert.equal(calls, 1);
+});
+
+test('no prompt is posted when Ollama lacks a local model', async () => {
+    const calls = [];
+    const provider = createOllamaProvider({}, async (url) => {
+        calls.push(url);
+        return {
+            ok: true,
+            json: async () => ({ models: [{ name: 'qwen2.5:3b', remote_host: 'elsewhere' }] })
+        };
+    });
+    await assert.rejects(provider.generate({ facts: [] }), { status: 503 });
+    assert.deepEqual(calls, ['http://127.0.0.1:11434/api/tags']);
 });

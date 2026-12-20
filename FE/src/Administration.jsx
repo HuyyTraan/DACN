@@ -222,7 +222,7 @@ export default function Administration({ kind }) {
                         key: 'actions',
                         label: 'Quản lý',
                         render: (r) => (
-                            <>
+                            <div className="member-actions">
                                 <select
                                     aria-label={'Vai trò ' + r.email}
                                     disabled={busy}
@@ -270,7 +270,7 @@ export default function Administration({ kind }) {
                                 >
                                     Đặt lại mật khẩu
                                 </Button>
-                            </>
+                            </div>
                         )
                     }
                 ]
@@ -304,7 +304,6 @@ export default function Administration({ kind }) {
                           ? 'Thành viên & phân quyền'
                           : 'Dữ liệu chức năng'
                 }
-                subtitle="Lưu bền vững trong PostgreSQL"
             >
                 <div className="toolbar">
                     <Button disabled={loading} onClick={() => load()}>

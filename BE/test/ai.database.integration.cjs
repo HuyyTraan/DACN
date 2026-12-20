@@ -39,7 +39,11 @@ test('AI Analysis: temporary PostgreSQL schema, auth/CSRF, cache, history, failu
     let calls = 0;
     const provider = {
         configured: true,
-        model: 'gemini-2.5-flash-lite',
+        model: 'local:3b',
+        async suggest(brief) {
+            assert.equal(brief.audience, '[email ẩn]');
+            return [{ title: 'Gợi ý', text: 'Chưa duyệt' }];
+        },
         async generate(payload) {
             calls++;
             if (mode === 'timeout') throw new AiProviderError('Dịch vụ AI quá thời gian chờ.', 504);
@@ -79,8 +83,7 @@ test('AI Analysis: temporary PostgreSQL schema, auth/CSRF, cache, history, failu
         aiAnalysisRouter(pool, {
             provider,
             env: {
-                AI_DAILY_REQUEST_LIMIT: '3',
-                AI_GEMINI_FREE_TIER_ONLY: 'true'
+                AI_DAILY_REQUEST_LIMIT: '4'
             }
         })
     );
@@ -125,11 +128,21 @@ test('AI Analysis: temporary PostgreSQL schema, auth/CSRF, cache, history, failu
     admin = session(response);
     response = await request('/api/ai/status');
     assert.equal(response.status, 200);
-    const freeStatus = await response.json();
-    assert.equal(freeStatus.freeTierOnly, true);
-    assert.equal(freeStatus.providerConfigured, true);
-    assert.equal(freeStatus.budgetConfigured, false);
-    assert.equal(freeStatus.remainingBudgetVnd, null);
+    const status = await response.json();
+    assert.equal(status.provider, 'ollama');
+    assert.equal(status.providerConfigured, true);
+    const suggestion = {
+        kind: 'post',
+        topic: 'Nội dung',
+        product: 'Workshop',
+        audience: 'editor@example.test',
+        message: 'Thân thiện',
+        context: 'Page'
+    };
+    assert.equal((await request('/api/ai/suggestions', { method: 'POST', body: {} })).status, 400);
+    const generated = await request('/api/ai/suggestions', { method: 'POST', body: suggestion });
+    assert.equal(generated.status, 200);
+    assert.equal((await generated.json()).choices[0].text, 'Chưa duyệt');
     const input = (postId) => ({
         pageId: 'page-test',
         periodStart: '2026-10-01',
@@ -199,6 +212,7 @@ test('AI Analysis: temporary PostgreSQL schema, auth/CSRF, cache, history, failu
     assert.equal(response.status, 201);
     const completed = (await response.json()).analysis;
     assert.equal(completed.status, 'completed');
+    assert.equal(completed.provider, 'ollama');
     assert.equal(completed.estimatedCostVnd, 0);
     assert.equal(completed.actualCostVnd, null);
     assert.equal(completed.report.findings[0].factIds[0], 'P1_interactionRateByReach');

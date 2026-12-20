@@ -13,13 +13,109 @@
     "paths": {
         "/api/ai/status": {
             "get": {
-                "summary": "Trạng thái PostgreSQL, cấu hình Gemini và hạn mức AI hôm nay",
+                "summary": "Trạng thái PostgreSQL, kết nối Ollama cục bộ và hạn mức AI hôm nay",
                 "security": [{ "cookieAuth": [] }],
                 "responses": {
                     "200": {
-                        "description": "ready, providerConfigured, freeTierOnly, budgetConfigured, model, limitPerDay, remainingToday, remainingBudgetVnd. Chế độ Free Tier mặc định chỉ cho phép gemini-2.5-flash-lite và không yêu cầu đơn giá; chủ key phải kiểm tra Billing Tier của project trong AI Studio."
+                        "description": "ready (PostgreSQL), provider, providerConfigured, available (model trong danh sách cục bộ), model, limitPerDay, remainingToday."
                     }
                 }
+            }
+        },
+        "/api/ai/suggestions": {
+            "post": {
+                "summary": "Gợi ý đề cương hoặc bài viết với Ollama cục bộ",
+                "description": "Admin, Manager và Editor xem và chọn một trong tối đa ba phương án. Không lưu nội dung hoặc tự gửi duyệt. Hạn mức chung với phân tích.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "kind",
+                                    "topic",
+                                    "product",
+                                    "audience",
+                                    "message",
+                                    "context"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": ["campaign", "post"]
+                                    },
+                                    "topic": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                    },
+                                    "product": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                    },
+                                    "audience": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                    },
+                                    "context": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "model và choices gồm 1–3 cặp title, text"
+                    },
+                    "400": {
+                        "description": "Mô tả thiếu hoặc quá dài"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    },
+                    "403": {
+                        "description": "Thiếu quyền hoặc CSRF"
+                    },
+                    "429": {
+                        "description": "Hết lượt"
+                    },
+                    "502": {
+                        "description": "Lỗi mô hình hoặc định dạng"
+                    },
+                    "503": {
+                        "description": "Cấu hình hoặc PostgreSQL chưa sẵn sàng"
+                    },
+                    "504": {
+                        "description": "Quá thời gian chờ"
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "X-CSRF-Token",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/ai/imports": {
@@ -93,8 +189,8 @@
                 "responses": { "200": { "description": "{items,total}" } }
             },
             "post": {
-                "summary": "Yêu cầu Gemini phân tích một import (Admin/Manager)",
-                "description": "Một adapter Gemini REST dùng structured output. Model/giá phải cấu hình trên server; không gọi tự động. Báo cáo lỗi vẫn giữ KPI/facts trong analysis đã lưu. Cache theo snapshot + model/prompt/schema version; 10 yêu cầu/ngày mặc định, ngân sách giữ dự phòng theo max input/output. Tài liệu provider: https://ai.google.dev/gemini-api/docs/generate-content/structured-output",
+                "summary": "Yêu cầu Ollama phân tích một import (Admin/Manager)",
+                "description": "Ollama cục bộ trả JSON. Máy chủ kiểm tra căn cứ và lưu kết quả theo snapshot, phiên bản prompt và model. KPI vẫn có khi AI lỗi. Hạn mức dùng chung với gợi ý.",
                 "security": [{ "cookieAuth": [] }],
                 "parameters": [
                     {
@@ -129,7 +225,8 @@
                     "422": {
                         "description": "Không có fact số hợp lệ cùng kỳ để AI phân tích; import/KPI vẫn xem được"
                     },
-                    "429": { "description": "Hết hạn mức hoặc ngân sách" },
+                    "429": { "description": "Hết hạn mức trong ngày" },
+                    "503": { "description": "PostgreSQL, Ollama hoặc mô hình chưa sẵn sàng" },
                     "502": {
                         "description": "Provider/output lỗi, {error,analysis} với KPI/facts đã lưu"
                     },
@@ -2425,7 +2522,7 @@
         },
         "/api/automation/rpa/{kind}": {
             "post": {
-                "summary": "Chạy Playwright đọc UI và tạo ảnh Dashboard hoặc CSV",
+                "summary": "Chạy Playwright xuất CSV số liệu bài viết và traffic",
                 "parameters": [
                     {
                         "in": "path",
@@ -2433,7 +2530,7 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "enum": ["dashboard_screenshot", "weekly_csv"]
+                            "enum": ["weekly_csv"]
                         }
                     }
                 ],
@@ -2585,7 +2682,25 @@
                         "$ref": "#/components/schemas/Records"
                     },
                     "campaigns": {
-                        "$ref": "#/components/schemas/Records"
+                        "type": "array",
+                        "maxItems": 1000,
+                        "items": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/Record"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "outline": {
+                                            "type": "string",
+                                            "maxLength": 3000,
+                                            "description": "Đề cương chiến dịch đã được người dùng xác nhận lưu."
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
                     "posts": {
                         "$ref": "#/components/schemas/Posts"
