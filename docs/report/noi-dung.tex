@@ -2817,7 +2817,7 @@ Website/Google Analytics & Chưa có adapter thật. & Chỉ là hướng mở r
 \end{tabular}
 \end{table}
 
-API đăng ngay lưu yêu cầu và biên nhận để chống gửi lặp do thao tác lặp trong thời gian ngắn. Khi timeout khiến kết quả không rõ, hệ thống không tự retry; người dùng cần đối chiếu bài trên nền tảng. Test adapter dùng mock để kiểm tra thành công, quyền thiếu và lỗi provider mà không tạo bài thật.
+API đăng ngay lưu yêu cầu và biên nhận để chống gửi lặp do thao tác lặp trong thời gian ngắn. Khi timeout khiến kết quả không rõ, hệ thống không tự retry; người dùng cần đối chiếu bài trên nền tảng. Khi Meta trả lỗi, backend chỉ cung cấp các trường chẩn đoán đã chọn lọc như mã lỗi provider, mã lỗi phụ, HTTP status và mã lỗi mạng; không trả nguyên payload lỗi có thể chứa dữ liệu nhạy cảm. Giao diện dùng các trường này để giúp phân biệt lỗi quyền, token, provider và kết nối. Test adapter dùng mock để kiểm tra đăng thành công, thiếu quyền, lỗi provider và phản hồi chẩn đoán an toàn mà không tạo bài thật.
 
 \subsubsection{Lịch đăng}
 \label{sec:6.1.3}
@@ -2851,7 +2851,7 @@ Kiểm thử tự động dùng Node.js test runner. Các test adapter mạng x�
 Nhóm & Nội dung kiểm tra & Bằng chứng\\\hline
 Đăng nhập và quyền & Sai thông tin, hết phiên, CSRF, vai trò không đủ quyền. & HTTP status, trạng thái phiên và test RBAC.\\\hline
 Phê duyệt & Gửi duyệt, duyệt/từ chối, lý do, sửa version và gửi lại. & Trạng thái kế hoạch, audit và delivery theo version.\\\hline
-Publishing Facebook & Claim, quá hạn, lỗi provider, timeout chưa rõ và chống gửi lặp. & Test mock, delivery history và đối chiếu Page khi chạy thử có xác nhận.\\\hline
+Publishing Facebook & Claim, quá hạn, lỗi provider, timeout chưa rõ, chống gửi lặp và chẩn đoán lỗi đã lọc. & Test mock, mã lỗi/status/network an toàn, delivery history và đối chiếu Page khi chạy thử có xác nhận.\\\hline
 Instagram/Threads & Quyền tài khoản, định dạng media và phản hồi publish. & Test mock và biên nhận; publish thật chỉ theo thao tác được chấp thuận.\\\hline
 PostgreSQL & Migration, lưu workspace, version và rollback giao dịch lỗi. & Integration test trong schema tạm và kết quả migration.\\\hline
 AI Analysis & CSV sai, dữ liệu thiếu, KPI, preview payload và lỗi provider. & Test tính toán, facts và lỗi API; không dùng dữ liệu demo làm kết quả thật.\\\hline
