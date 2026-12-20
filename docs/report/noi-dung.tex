@@ -1,27 +1,30 @@
 \section{GIỚI THIỆU ĐỀ TÀI}
 
-Chương này giới thiệu đề tài và lý do chọn bài toán quản trị tiếp thị số đa kênh. Từ khó khăn khi phối hợp nội dung, tài khoản và lịch đăng trên nhiều nền tảng, chương xác định mục tiêu nghiên cứu Intelligent Automation, phạm vi phần mềm và nhóm người dùng. Chương cũng nêu rõ những nội dung chưa được tích hợp để người đọc phân biệt mục tiêu đề tài với kết quả thực tế. Đây là cơ sở để trình bày lý thuyết và công nghệ ở Chương 2.
+Chương này trình bày bối cảnh của tiếp thị số đa kênh và những khó khăn khi phối hợp hoạt động trên nhiều kênh. Từ đó, chương nêu động cơ lựa chọn Intelligent Automation, gồm nhu cầu tự động hóa công việc lặp lại và nhu cầu dùng AI hỗ trợ rà soát, gợi ý nội dung. Chương xác định năm mục tiêu theo trình tự tìm hiểu nghiệp vụ, xác định quy trình nội dung, thiết kế quy trình tự động kết hợp AI, nghiên cứu công nghệ và phát triển phần mềm; cuối cùng là phạm vi, nhóm sử dụng và giới hạn đánh giá của dự án.
 
 \subsection{Bối cảnh và vấn đề}
 
-Nhóm tiếp thị thường phối hợp nội dung trên nhiều tài khoản mạng xã hội. Người soạn phải chọn đúng tài khoản; người quản lý phải duyệt đúng phiên bản; bài cần được đăng đúng thời điểm; kết quả phải được lưu để đối chiếu. Khi các bước này được theo dõi riêng trên bảng tính, qua tin nhắn và trên từng nền tảng, trạng thái bài viết dễ không đồng nhất, gây khó khăn khi xác định nguyên nhân sự cố.
+Tiếp thị số là hoạt động quảng bá, cung cấp thông tin và tương tác với khách hàng thông qua các kênh số. Trong đó, tiếp thị đa kênh là việc doanh nghiệp triển khai hoạt động trên nhiều kênh song song, chẳng hạn website, công cụ tìm kiếm như Google, mạng xã hội như Facebook và email. Khách hàng cũng có thể tiếp cận thông tin từ nhiều kênh khác nhau; họ không nhất thiết đi lần lượt từ Google đến website rồi mới tới Facebook. Mỗi kênh có cách trình bày, nhóm người dùng và cách đo lường riêng, nhưng thông tin về sản phẩm, chương trình tiếp thị và nội dung cần được quản lý nhất quán.
 
-Intelligent Automation kết hợp tự động hóa quy trình, xử lý dữ liệu và AI để hỗ trợ công việc lặp lại. Tự động hóa không đồng nghĩa giao toàn quyền cho máy: hệ thống phải xác định điều kiện chuyển bước, quyền thực hiện, cách xử lý lỗi và điểm cần con người phê duyệt.
+Khi hoạt động trên nhiều kênh, nhóm tiếp thị phải tạo và cập nhật nội dung, xác định nơi đăng, phối hợp người phụ trách và theo dõi thời điểm xuất bản. Dữ liệu kết quả thường nằm ở các công cụ hoặc nền tảng riêng. Việc cập nhật thông tin không đồng bộ có thể làm nội dung giữa các kênh khác nhau; việc tổng hợp số liệu thủ công cũng gây khó khăn khi quản lý, điều hành, phân bổ ngân sách và lựa chọn cách triển khai tiếp theo.
 
-Đề tài tập trung giải quyết ba vấn đề: thiếu trạng thái và lịch sử phiên bản thống nhất; quy trình đăng khác nhau về quyền và API giữa các nền tảng; nguy cơ thao tác tự động bị lặp hoặc cho kết quả không xác định khi thiếu bước kiểm tra, nhật ký và cơ chế dừng.
+\subsection{Động cơ}
+
+Động cơ của đề tài xuất phát từ hai nhu cầu gắn với Intelligent Automation. Thứ nhất, nhiều thao tác trong vòng đời nội dung có tính lặp lại: chuẩn bị bài cho các kênh, kiểm tra thông tin, chuyển bài qua các bước xử lý, chọn thời điểm đăng và ghi nhận kết quả. Khi thực hiện rời rạc bằng công cụ riêng, nhóm tiếp thị phải lặp lại thao tác và mất thời gian kiểm tra trạng thái. Vì vậy, cần nghiên cứu cách tự động hóa những bước có quy tắc rõ ràng, đồng thời lưu trạng thái và lịch sử để người dùng có thể theo dõi.
+
+Thứ hai, khối lượng nội dung và thông tin cần rà soát khiến người phụ trách khó kiểm tra nhanh mọi bài theo cùng một tiêu chí. AI có thể hỗ trợ đọc ngữ cảnh, phát hiện điểm cần xem lại, gợi ý nội dung và diễn giải dữ liệu để người dùng cân nhắc. AI không thay người có thẩm quyền phê duyệt hoặc quyết định xuất bản. Kết hợp tự động hóa quy trình với sự hỗ trợ của AI là động cơ để nhóm lựa chọn nghiên cứu và xây dựng phần mềm quản trị tiếp thị số đa kênh theo hướng có kiểm soát.
 
 \subsection{Mục tiêu}
 
-Mục tiêu là xây dựng và đánh giá dự án phần mềm áp dụng Intelligent Automation vào quy trình tiếp thị số đa kênh. Đề tài thực hiện các việc sau:
+Mục tiêu tổng quát là tìm hiểu Intelligent Automation và vận dụng các nguyên tắc tự động hóa quy trình kết hợp AI vào việc phát triển, kiểm thử và thử nghiệm phần mềm quản trị tiếp thị số đa kênh. Các mục tiêu cụ thể gồm:
 
 \begin{enumerate}
-\item Làm rõ thành phần và nguyên tắc an toàn của Intelligent Automation trong quy trình có con người tham gia.
-\item Phân tích luồng soạn, duyệt, lập lịch và đăng; xác định vai trò, trạng thái, phiên bản và điểm kiểm soát.
-\item Thiết kế backend, cơ sở dữ liệu, adapter nền tảng và cơ chế ghi nhận lịch sử, lỗi.
-\item Hiện thực dự án và kiểm tra luồng trọng tâm bằng test tự động, tích hợp mô phỏng và tài khoản thử có xác nhận.
-\item Đánh giá mức hiện thực, giới hạn API và các thành phần tự động hóa còn phụ thuộc cấu hình.
+\item Tìm hiểu quy trình nghiệp vụ quản trị tiếp thị số đa kênh.
+\item Tìm hiểu và xác định quy trình tạo lập, kiểm duyệt, xuất bản nội dung số trên các kênh.
+\item Thiết kế quy trình tạo lập, kiểm duyệt và xuất bản nội dung số theo hướng tối đa hóa các bước có thể tự động hóa và ứng dụng AI phù hợp.
+\item Nghiên cứu các nền tảng công nghệ như AI/LLM, n8n và RPA để hiện thực quy trình đã thiết kế.
+\item Phát triển, hoàn thiện hệ thống phần mềm quản trị tiếp thị số đa kênh, đồng thời kiểm thử và thử nghiệm các chức năng trong phạm vi dự án.
 \end{enumerate}
-
 \subsection{Phạm vi}
 
 Phạm vi đăng ký của đề tài hướng đến quản trị tiếp thị số trên nhiều kênh và nghiên cứu khả năng ứng dụng Intelligent Automation. Trong giai đoạn hiện tại, dự án tập trung vào vòng đời nội dung mạng xã hội trong một workspace: đăng nhập và phân quyền, liên kết tài khoản, soạn bài, phê duyệt, lập lịch và ghi nhận kết quả trong PostgreSQL. Facebook Page hỗ trợ đọc, quản lý bài và đăng theo lịch; Instagram Professional hỗ trợ đăng ảnh ngay; Threads hỗ trợ đăng văn bản hoặc ảnh ngay. Mức hỗ trợ được mô tả riêng theo từng nền tảng.
@@ -56,7 +59,7 @@ Backend kiểm tra quyền ở mỗi thao tác thay đổi; giao diện ẩn nú
 
 \subsection{Cấu trúc báo cáo}
 
-Báo cáo gồm bảy chương. Chương 1 giới thiệu đề tài, mục tiêu và phạm vi; Chương 2 trình bày cơ sở lý thuyết và công nghệ; Chương 3 khảo sát các sản phẩm liên quan; Chương 4 mô tả hệ thống đề xuất, yêu cầu và use case; Chương 5 phân tích và thiết kế; Chương 6 trình bày hiện thực, kiểm thử và vận hành thử nghiệm; Chương 7 tổng kết kết quả, giới hạn và hướng phát triển.
+Báo cáo gồm bảy chương. Chương 1 giới thiệu đề tài, mục tiêu và phạm vi; Chương 2 trình bày cơ sở lý thuyết và công nghệ; Chương 3 khảo sát các sản phẩm hiện có trên thị trường; Chương 4 mô tả hệ thống đề xuất, yêu cầu và use case; Chương 5 phân tích và thiết kế; Chương 6 trình bày hiện thực, kiểm thử và vận hành thử nghiệm; Chương 7 tổng kết kết quả, giới hạn và hướng phát triển.
 \section{CƠ SỞ LÝ THUYẾT VÀ CÔNG NGHỆ}
 \setlength{\parskip}{0pt}
 
@@ -165,7 +168,7 @@ Máy chủ gọi mô hình ngôn ngữ trên cùng máy qua Ollama tại địa 
 
 Chương này xây dựng nền tảng khái niệm và công nghệ cho đề tài. Phần lý thuyết làm rõ tiếp thị số đa kênh, vòng đời nội dung, phê duyệt và Intelligent Automation; phần công nghệ giải thích các lựa chọn đang được dùng trong dự án và ranh giới hỗ trợ thực tế. Việc tách khảo sát sản phẩm thành chương riêng giúp người đọc theo dõi lần lượt cơ sở nghiên cứu, bối cảnh giải pháp hiện có và lựa chọn của nhóm.
 
-\section{CÁC SẢN PHẨM LIÊN QUAN ĐẾN ĐỀ TÀI}
+\section{CÁC SẢN PHẨM HIỆN CÓ TRÊN THỊ TRƯỜNG}
 
 Phần này khảo sát Meta Business Suite, Buffer, Hootsuite và Sprout Social để nhận diện các chức năng thường gặp trong quản trị nội dung mạng xã hội. Mỗi sản phẩm được xem xét theo khả năng đăng và lập lịch, phê duyệt, phân quyền, thống kê và giới hạn sử dụng; thông tin được dẫn từ tài liệu của nhà cung cấp hoặc nguồn đánh giá đã nêu. Bảng cuối phần đối chiếu các sản phẩm với phạm vi dự án, đồng thời nêu khác biệt về nền tảng và mức tích hợp. Kết quả khảo sát là căn cứ xác định yêu cầu ở Chương 4.
 
