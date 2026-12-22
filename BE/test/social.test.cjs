@@ -397,6 +397,10 @@ test('temporary Instagram media tunnel exposes only the one-time image path and 
         },
         {
             binaryPath: 'mock-cloudflared',
+            probePublicImage: async (url, options) => {
+                const publicUrl = new URL(url);
+                return fetch(`${origin}${publicUrl.pathname}`, options);
+            },
             spawnProcess: (_binary, args) => {
                 origin = args[3].replace('127.0.0.1', '127.0.0.1');
                 child = new EventEmitter();
